@@ -1074,10 +1074,10 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
       '.ftr .f-txt', '.ftr .btn-grn', '[data-blur-text]', ...(opts.descs || [])];
     // [list] thẻ đề cử (.ni): hiện lần lượt "mờ → rõ + trồi nhẹ" (CSS .wy-ci) khi cuộn tới — luôn SAU tiêu đề + mô tả + nút của hạng mục
     const CARDS = ['.ia-cat .ni', ...(opts.cards || [])];
-    const DUR = 1.33, STAG = .12;   // [pa-1.6.3] nhanh hơn 5% (1.4s → 1.33s)
+    const DUR = .8, STAG = .12;   // [list] tiêu đề gooey nhanh hơn (1.33s → 0.8s) để mô tả / nút / thẻ không phải chờ lâu
     // [list] khoảng nghỉ sau mỗi loại phần tử trong 1 lượt hiện: tiêu đề → mô tả → nút → thẻ (thẻ sau cách nhau GAP.card)
     //   title: chờ tiêu đề gooey gần rõ hẳn (~65% của DUR) rồi mô tả mới bắt đầu → thấy rõ thứ tự tiêu đề → mô tả → nút → thẻ
-    const GAP = { title: .85, desc: .28, card: .1 };
+    const GAP = { title: .5, desc: .22, card: .08 };
     const items = [], descs = [];
     let svg = doc.getElementById('wy-gt-defs');
     if (!svg) { svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'wy-gt-defs'; svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; doc.body.appendChild(svg); }
@@ -1150,13 +1150,28 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
           else { el.style.setProperty('--bt-d', d.toFixed(2) + 's'); el.classList.add('is-in'); }
         });
     }
+    // [list] hiện ngay, không hiệu ứng (phần tử trồi vào từ MÉP TRÊN = đang cuộn ngược lên)
+    function showNow(el) {
+      const it = el._wyGtItem;
+      if (it) { it.play = false; it.v = 1; render(it, 1); }
+      else { el.classList.remove('is-in'); el.classList.add('is-shown'); }
+    }
     function hide(el) {
       const it = el._wyGtItem;
       if (it) { it.play = false; it.v = 0; render(it, 0); } else el.classList.remove('is-in');
     }
+    /* [list] chỉ chạy hiệu ứng khi CUỘN XUỐNG (phần tử trồi lên từ mép dưới). Hiện 1 lần rồi giữ nguyên + thôi theo dõi (unobserve) → cuộn
+       ngược lại không chạy lại từng thứ, trang nhẹ hơn. Phần tử trồi vào từ mép trên (cuộn ngược lên, vd. sau khi tải lại / nhảy giữa
+       trang) thì hiện ngay, không hiệu ứng. */
     const io = new IntersectionObserver((es) => {
       const enter = [];
-      for (const e of es) { e.target._wyOn = e.isIntersecting; if (!open) continue; if (e.isIntersecting) enter.push(e.target); else hide(e.target); }
+      for (const e of es) {
+        e.target._wyOn = e.isIntersecting;
+        if (!open || !e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const top = e.rootBounds ? e.rootBounds.top : 0;
+        if (e.boundingClientRect.top < top - 1) showNow(e.target); else enter.push(e.target);
+      }
       if (enter.length) reveal(enter);
     }, { threshold: 0 });
     let n = 0;
@@ -1189,7 +1204,7 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     }
     if (!items.length && !descs.length) return false;
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => items.forEach((it) => { measure(it); render(it, it.v); }));
-    gate.then(() => { open = true; reveal([...items.map((it) => it.el), ...descs].filter((el) => el._wyOn)); });
+    gate.then(() => { open = true; const on = [...items.map((it) => it.el), ...descs].filter((el) => el._wyOn); on.forEach((el) => io.unobserve(el)); reveal(on); });
     return true;
   }
 

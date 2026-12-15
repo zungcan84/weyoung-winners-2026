@@ -210,6 +210,12 @@ export async function initStoryIntro(opts = {}) {
     if (!txRaf) { txLast = 0; txRaf = requestAnimationFrame(txTick); }
   }
 
+  // hiện ngay đủ chữ, không chạy hiệu ứng (cuộn ngược lên gặp lại cụm chữ)
+  function showTx(c) {
+    if (!c) return;
+    c.on = true;
+    for (const it of c.items) { it.v = 1; it.wait = 0; paintTx(it); }
+  }
   // đặt lại về ẩn ngay (chỉ gọi khi cụm chữ đã khuất khỏi màn → không thấy)
   function resetTx(c) {
     if (!c || (!c.on && c.items.every((it) => it.v === 0))) return;
@@ -391,6 +397,7 @@ export async function initStoryIntro(opts = {}) {
       // ra hẳn khỏi màn (không còn thấy) mới đặt lại về trạng thái ẩn (tức thì, không chạy hiệu ứng) để lần sau quay lại thì hiện lại
       const inPx = clamp(+(P.txtIn ?? .92), 0, 1.5) * H - (tyc - M.bh[i] / 2);
       if (!vis || q <= 0) resetTx(TX[i]);
+      else if (off < 0 && !TX[i]?.on) showTx(TX[i]);   // trồi vào từ mép trên (cuộn ngược lên): hiện ngay, không hiệu ứng
       else if (off <= Math.max(0, inPx)) setTx(TX[i], true);
     });
 
