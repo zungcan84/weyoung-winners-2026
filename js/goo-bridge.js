@@ -47,6 +47,9 @@ export const BRIDGE_PRESET = {
   land: .72, splitEnd: 1, splitStag: .6,
   // ---- Hình dạng · Vòng tròn (path 'ring': ringR: bán kính × vòng lớn section 4 · ringWave: độ gợn mép · ringPulse: độ thở, × bán kính)
   ringR: 1, ringWave: .03, ringPulse: .02,
+  // ---- Hình dạng · Viền ôm khung (bước 1–2): siêu elip mềm thay cho chữ nhật bo góc → không còn cạnh thẳng cứng
+  //      frameRound: độ "vuông" (2 = elip; 3–5 = squircle bo tròn mềm; càng lớn càng sát góc khung) · frameWave: độ gợn / thở của mép, × bán kính
+  frameRound: 3.6, frameWave: .014,
   // ---- Hình dạng · Khối loang lớn (blobW / blobH: bề ngang / cao × khung hero · blobY: tâm ở phần cao khung · blobWave: độ gợn mép × bán kính)
   blobW: .84, blobH: 1.08, blobY: .56, blobWave: .07,
   // ---- Hình dạng · Vòng nhỏ (dotR: bán kính px ở màn 1440 · dotGap: khe trên thanh dưới px · dotWave: độ gợn mép · dotPulse: độ thở, × bán kính)
@@ -216,6 +219,9 @@ function rrDist(px, py, B, c, s) {
   return Math.max(0, t);
 }
 const ell = (a, b, c, s) => a * b / Math.max(1e-6, Math.hypot(b * c, a * s));
+/* siêu elip (squircle) bán trục a, b, số mũ n: n = 2 là elip, n lớn dần thì vuông dần nhưng KHÔNG bao giờ có cạnh thẳng / góc gãy
+   → viền nối luôn tròn mềm như giọt chất lỏng. Trả bán kính theo hướng (c, s) */
+const sell = (a, b, n, c, s) => 1 / Math.max(1e-9, (Math.abs(c / Math.max(1e-6, a)) ** n + Math.abs(s / Math.max(1e-6, b)) ** n) ** (1 / n));
 // gợn mép: vài sóng quanh vòng chạy lệch nhịp → mép "sống", không lặp đều. Trả −1..1
 const wave = (th, t) => (.5 * Math.sin(3 * th + 1.3 + t * .9) + .35 * Math.sin(5 * th - .7 - t * 1.25) + .22 * Math.sin(7 * th + 2.1 + t * 1.7) + .3 * Math.sin(2 * th + .4 - t * .55)) / 1.37;
 const rrPath = (B, o) => {
@@ -437,8 +443,13 @@ export async function initGooBridge(opts = {}) {
     if (ring && pc <= 0 && pb >= P.blobStart) {
       // 2. viền rời mép khung, co thẳng về vòng tròn (tâm khung → chỗ vòng chờ), mép gợn nhẹ
       const k = smooth((pb - P.blobStart) / Math.max(.01, P.dotEnd - P.blobStart));
+      // [mềm] co theo siêu elip: bán trục khung → bán trục vòng, số mũ frameRound → 2 (elip) — mọi lúc đều là 1 khối tròn mềm, không
+      // còn hình "màn tivi" cạnh thẳng ở giữa chừng như khi trộn chữ nhật bo góc với vòng tròn. Độ gợn chuyển dần sang gợn của vòng
       cx = lerp(F.x + F.w / 2, rc.x, k); cy = lerp(F.y + F.h / 2, rc.y, k);
-      rf = (c, s, th) => glerp(rrDist(cx, cy, F, c, s), ringF(c, s, th), k);
+      const nF = Math.max(2, +P.frameRound || 3.6), kn = 1 - (1 - k) ** 2;
+      const ax = glerp(F.w / 2, rrx, k), by = glerp(F.h / 2, rry, k), n = lerp(nF, 2, kn);
+      const wA = lerp(+P.frameWave || 0, +P.ringWave || 0, k) * sw, pA = (+P.ringPulse || 0) * sw * k;
+      rf = (c, s, th) => sell(ax, by, n, c, s) * (1 + wA * wave(th, tt)) * (1 + pA * Math.sin(tt * 1.6));
       state = k < 1 ? 'ringing' : 'ring';
     } else if (ring && pc > 0) {
       // 3. hero thôi ghim, section 4 cuộn lên hợp nhất với vòng đang chờ: hoà dần về ĐÚNG hình vòng lớn của cover lúc này
@@ -450,7 +461,9 @@ export async function initGooBridge(opts = {}) {
       // 1. viền: hình chữ nhật bo góc nở rộng ra ngoài màn rồi co về đúng khung → vệt sáng lướt vào, ôm mép khung
       const k = smooth(pb / Math.max(.01, P.edgeEnd)), m = (1 - k) * (M.blur * 3 + 30);
       const E = { x: F.x - m, y: F.y - m, w: F.w + 2 * m, h: F.h + 2 * m, r: F.r + m };
-      cx = F.x + F.w / 2; cy = F.y + F.h / 2; rf = (c, s) => rrDist(cx, cy, E, c, s);
+      // [mềm] viền ôm khung = siêu elip mềm (frameRound) có mép thở nhẹ (frameWave), không phải chữ nhật bo góc cứng
+      const nF = Math.max(2, +P.frameRound || 3.6), wA = (+P.frameWave || 0) * sw;
+      cx = F.x + F.w / 2; cy = F.y + F.h / 2; rf = (c, s, th) => sell(E.w / 2, E.h / 2, nF, c, s) * (1 + wA * wave(th, tt));
       op = Math.min(1, k * 1.6); state = k < 1 ? 'edge' : 'frame';
     } else if (pc <= 0 && pb < P.blobEnd) {
       // 2a. viền rời mép, co thành khối loang lớn mép gợn sóng (tâm hơi thấp, đáy tràn qua mép khung)
