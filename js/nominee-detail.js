@@ -64,7 +64,7 @@ export const DETAIL_PRESET = {
   // ---- Bố cục · Ảnh
   imgKD: 1, imgKM: 1, gapImg: 32,
   // ---- Bố cục · Chữ
-  nameD: 50, nameW: 60, nameM: 24, leadD: 16, leadW: 16, leadM: 14, bodyD: 18, bodyM: 18, textW: 800, txtCols: 6,
+  nameD: 50, nameW: 60, nameM: 32, leadD: 16, leadW: 16, leadM: 16, bodyD: 18, bodyM: 18, textW: 800, txtCols: 6,
   // ---- Mở · đóng · Hộp popup
   openDur: 0.7, closeDur: 0.3, rise: 16, scale0: 0.97,
   // ---- Mở · đóng · Ảnh tụ lại

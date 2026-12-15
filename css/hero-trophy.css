@@ -746,7 +746,7 @@ a.cf-it:focus-visible { outline: 2px solid var(--g); outline-offset: -2px; color
   /* thông số (DETAIL_PRESET): cột · cách trên/dưới · cao tối thiểu · bo · lớp phủ · ảnh · khe ảnh↔chữ · cỡ chữ · cột chữ · nhịp mở/đóng */
   --nd-cols: 10; --nd-vy: 100px; --nd-minh: 420px; --nd-rad: 48px; --nd-dim: 0.6;
   --nd-imkd: 1; --nd-imkm: 1; --nd-gap: 20px;
-  --nd-named: 50px; --nd-namek: 0.04325; --nd-namem: 24px; --nd-leadd: 16px; --nd-leadk: 0.01384; --nd-leadm: 14px; --nd-namew: 60px; --nd-namea: 26.07px; --nd-nameb: 0.02071; --nd-leadw: 16px; --nd-leada: 16px; --nd-leadb: 0; --nd-tcols: 6; --nd-bodyd: 18px; --nd-bodym: 18px; --nd-textw: 800px;
+  --nd-named: 50px; --nd-namek: 0.04325; --nd-namem: 32px; --nd-leadd: 16px; --nd-leadk: 0.01384; --nd-leadm: 16px; --nd-namew: 60px; --nd-namea: 26.07px; --nd-nameb: 0.02071; --nd-leadw: 16px; --nd-leada: 16px; --nd-leadb: 0; --nd-tcols: 6; --nd-bodyd: 18px; --nd-bodym: 18px; --nd-textw: 800px;
   --nd-in: 0.7s; --nd-out: 0.3s; --nd-rise: 16px; --nd-s0: 0.97;
   --nd-gut: var(--gut, 24px);
   position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; max-width: none; max-height: none;

@@ -1163,14 +1163,19 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     /* [list] chỉ chạy hiệu ứng khi CUỘN XUỐNG (phần tử trồi lên từ mép dưới). Hiện 1 lần rồi giữ nguyên + thôi theo dõi (unobserve) → cuộn
        ngược lại không chạy lại từng thứ, trang nhẹ hơn. Phần tử trồi vào từ mép trên (cuộn ngược lên, vd. sau khi tải lại / nhảy giữa
        trang) thì hiện ngay, không hiệu ứng. */
+    // chiều cuộn: vuốt nhanh có thể đưa phần tử vào hẳn trong màn chỉ trong 1 khung (mép trên đã > 0) → không đủ để biết nó vào từ trên;
+    // nên nhớ thêm chiều cuộn gần nhất: đang cuộn lên thì mọi phần tử mới vào đều hiện ngay
+    let lastY = scrollY, upAt = 0;
+    addEventListener('scroll', () => { const y = scrollY; if (y < lastY - 1) upAt = performance.now(); lastY = y; }, { passive: true });
+    const goingUp = () => performance.now() - upAt < 250;
     const io = new IntersectionObserver((es) => {
-      const enter = [];
+      const enter = [], up = goingUp();
       for (const e of es) {
         e.target._wyOn = e.isIntersecting;
         if (!open || !e.isIntersecting) continue;
         io.unobserve(e.target);
         const top = e.rootBounds ? e.rootBounds.top : 0;
-        if (e.boundingClientRect.top < top - 1) showNow(e.target); else enter.push(e.target);
+        if (up || e.boundingClientRect.top < top - 1) showNow(e.target); else enter.push(e.target);
       }
       if (enter.length) reveal(enter);
     }, { threshold: 0 });
