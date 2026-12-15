@@ -1076,7 +1076,8 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     const CARDS = ['.ia-cat .ni', ...(opts.cards || [])];
     const DUR = 1.33, STAG = .12;   // [pa-1.6.3] nhanh hơn 5% (1.4s → 1.33s)
     // [list] khoảng nghỉ sau mỗi loại phần tử trong 1 lượt hiện: tiêu đề → mô tả → nút → thẻ (thẻ sau cách nhau GAP.card)
-    const GAP = { title: .32, desc: .2, card: .1 };
+    //   title: chờ tiêu đề gooey gần rõ hẳn (~65% của DUR) rồi mô tả mới bắt đầu → thấy rõ thứ tự tiêu đề → mô tả → nút → thẻ
+    const GAP = { title: .85, desc: .28, card: .1 };
     const items = [], descs = [];
     let svg = doc.getElementById('wy-gt-defs');
     if (!svg) { svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'wy-gt-defs'; svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; doc.body.appendChild(svg); }
@@ -1122,7 +1123,9 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     }
     let raf = 0, last = 0;
     function loop(now) {
-      raf = 0; const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
+      // [list] đếm theo đồng hồ thật (trước đây mỗi khung tối đa 0.05s → máy rớt khung thì tiêu đề chạy chậm hơn mô tả / nút vốn là
+      // animation CSS chạy theo giờ thật → tiêu đề hiện SAU mô tả). Giữ trần 0.25s cho trường hợp tab vừa quay lại.
+      raf = 0; const dt = Math.min(.25, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
       for (const it of items) { if (!it.play) continue; it.v = Math.min(1, it.v + dt / DUR); render(it, it.v); if (it.v >= 1) it.play = false; else busy = true; }
       if (busy) raf = requestAnimationFrame(loop);
     }
@@ -1131,14 +1134,18 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     // [list] thứ tự trong 1 lượt: theo vị trí (trên → dưới, trái → phải) → tiêu đề, mô tả, nút rồi mới tới thẻ; độ trễ cộng dồn theo loại
     //   phần tử đứng trước (GAP). Thẻ trồi vào màn sau đó (cuộn tới đâu) thì hiện ngay, các thẻ cùng hàng cách nhau GAP.card
     function reveal(list) {
-      let acc = 0, prev = '';
+      // [list] xếp hàng THEO TỪNG KHỐI (hạng mục .ia-cat / cover…): tiêu đề → mô tả → nút → thẻ luôn đúng thứ tự kể cả khi chúng trồi vào
+      //   màn ở các lượt khác nhau (cuộn từ từ: tiêu đề vào trước, mô tả vào sau 1 chút). Mỗi khối nhớ mốc sớm nhất phần tử kế tiếp được
+      //   bắt đầu (_wyNext, giờ performance.now): phần tử mới vào = max(lúc này, mốc đó), rồi đẩy mốc thêm GAP theo loại.
+      const now = performance.now();
       list.map((el) => ({ el, r: el.getBoundingClientRect() }))
         .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 8 ? a.r.top - b.r.top : a.r.left - b.r.left))
         .forEach(({ el }) => {
           const kind = el._wyGtItem ? 'title' : el._wyCard ? 'card' : 'desc';
-          if (prev) acc += GAP[prev] ?? STAG;
-          prev = kind;
-          const d = acc, it = el._wyGtItem;
+          const g = el.closest('.ia-cat, .ia-cover') || el.parentElement || doc.body;
+          const at = Math.max(now, g._wyNext || 0);   // khối khác nhau chạy song song, không chờ nhau
+          g._wyNext = at + (GAP[kind] ?? STAG) * 1000;
+          const d = (at - now) / 1000, it = el._wyGtItem;
           if (it) { if (it.v < 1) { if (it.v <= 0) it.v = -d / DUR; it.play = true; kick(); } }
           else { el.style.setProperty('--bt-d', d.toFixed(2) + 's'); el.classList.add('is-in'); }
         });
