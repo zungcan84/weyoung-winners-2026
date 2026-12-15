@@ -44,7 +44,7 @@ export const TROPHY_PRESET = {
   //      introDur: thời gian quét THẬT (đếm theo đồng hồ, máy chậm / rớt khung vẫn quét xong đúng hạn, không bị kéo dài)
   intro: true, introDelay: .2, introDur: 1.6, introWave: .2,
   // ---- Vết loang · Kích thước (radius: phần chiều cao hero). Dừng yên thì nở thêm grow lần sau growTime giây; shrink: co nhanh gấp mấy lần nở
-  radius: .125, grow: .94, growTime: 1.35, shrink: 2,
+  radius: .13, grow: 1.27, growTime: 1.35, shrink: 2,
   // ---- Vết loang · Hình dạng mép (edgeScale: px CSS)
   threshold: .38, edgeWidth: .035, edgeNoise: .25, edgeScale: 150, wobble: .6, softness: 1,
   // ---- Vết loang · Trôi & phai (fade: độ phủ mất đi mỗi giây)
@@ -73,24 +73,24 @@ export const TROPHY_PRESET = {
   //      smoothBack: làm mịn cả các mặt quay về phía sau (gờ bo sau đổ bóng liền, không chia sọc). Tắt: gờ sau giữ pháp tuyến của file
   //      backDim: che sáng gờ sau — gờ bo phía sau chỉ lộ 1 lát mỏng ở đường bao; làm mịn thì lát đó bắt softbox thành nét viền trắng
   //      mảnh, răng cưa. Giảm phản chiếu trên các mặt phía sau khi nhìn xiên (0 = phản chiếu đủ, có viền; 1 = tối hẳn, đường bao sạch)
-  smoothInox: 40, smoothGlow: 0, smoothBack: true, backDim: .9,
+  smoothInox: 89, smoothGlow: 48, smoothBack: true, backDim: .9,
   //      edgeRound: độ mềm mép = bán kính gờ bo quanh mặt trước / sau (% bề ngang cúp). Nắn lại gờ bo có sẵn trong GLB (file hiện tại ≈ 1.2%:
   //      quá nhỏ → inox gương dồn cả studio vào vài px, trông như rãnh khắc). Lớn = mép tròn mềm, phản chiếu trải rộng; nhỏ = mép sắc.
   //      0 = giữ đúng file. Model hiện tại: quá ~3% thì chỗ mảnh nhất (vòng quanh lỗ mắt, khe miệng) bắt đầu tự cắt nhau
-  edgeRound: 2,
+  edgeRound: 1.5,
   //      cornerRound: bo góc trong = bán kính bo các góc LÕM trên đường viền cúp (% bề ngang): đỉnh 3 rãnh giữa các chân, khe miệng, khe đuôi,
   //      đáy chữ V giữa bờm… (file để vuông / nhọn). Dựng lại khối từ đường viền của file, góc lồi giữ nguyên. 0 = giữ đúng file.
   //      Rãnh chân hẹp nên quá ~2% thì cung không to thêm (tự giới hạn để 2 cung kề nhau không chồng lên nhau)
-  cornerRound: 1.5,
+  cornerRound: .3,
   // ---- Chất liệu · INOX. GLB đã có vật liệu kim loại (metalness ≥ .5) thì giữ nguyên vật liệu đó, bỏ qua màu / nhám / lớp phủ
-  inoxColor: '#cfd4da', inoxRoughness: .24, inoxClearcoat: .34, inoxEnv: 1.02, inoxKey: 2.5, inoxExposure: 1.02,
+  inoxColor: '#cfd4da', inoxRoughness: .26, inoxClearcoat: .33, inoxEnv: 1.01, inoxKey: 2.3, inoxExposure: .81,
   // ---- Chất liệu · Vệt màu phản chiếu: 2 dải đèn màu trong studio của inox — mặt bên cúp xoay về phía đó thì loé màu (K: cường độ, 0 = tắt)
-  accentBlue: '#18e265', accentBlueK: 2.4, accentGreen: '#18e265', accentGreenK: 3,
+  accentBlue: '#18e265', accentBlueK: 1.8, accentGreen: '#18e265', accentGreenK: 5.4,
   // ---- Chất liệu · LỚP LỘ RA = chất liệu con ngựa NGUA_PRESET (ngua-3d/ngua.js) = preset KV
   green: '#0ce45b', blue: '#dcebe9', logoFlowGreen: '#0ce45b', logoFlowBlue: '#001e57',
-  logoGlow: 2.9, logoScatter: 1.1, logoDensity: 3.6, logoPearl: .63, glowExposure: .93,
-  logoFlowSpeed: 1.61, logoFlowScale: 2.29, logoFlowBlend: .85, logoFlowSoftness: 1, logoFlowDepth: 1.25,
-  bloomStrength: .61, bloomRadius: .4, bloomThreshold: 2.2,
+  logoGlow: 6, logoScatter: 1.1, logoDensity: 3.6, logoPearl: .63, glowExposure: .94,
+  logoFlowSpeed: 1.16, logoFlowScale: 2.37, logoFlowBlend: .85, logoFlowSoftness: 1, logoFlowDepth: 1.25,
+  bloomStrength: .06, bloomRadius: 0, bloomThreshold: 4,
   // ---- Bố cục · máy tính (> 760px, màn ngang): cúp lúc mới hiện (tư thế nghỉ) rộng đúng fitCols cột của lưới 12 cột (lề --edge, khe --gut),
   //      canh giữa hero; fitH: chiều cao tối đa (phần cao hero) — màn quá thấp thì cúp nhỏ lại theo chiều cao.
   //      Điện thoại ≤ 760px / màn dọc: theo tỉ lệ hero (fit*Mobile), rồi × scaleMobile (phóng / thu thẳng, luôn có tác dụng) · pitch: cả cụm ngả về trước (độ, KV = 8)

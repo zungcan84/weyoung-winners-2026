@@ -42,8 +42,9 @@ export const STORY_PRESET = {
   //        · 1.5 = cao hơn mép trên nửa khung cúp (đã đi qua hẳn) — cúp + quầng đứng yên ở khung 1 trong lúc chờ)
   textSpeed: 1, brandIn: .02, brandPass: 1.5,
   // ---- Cuộn · Chữ hiện / ẩn (2 cụm chữ khung 2 · 3, kiểu cover Impact Awards — wy-sections.js initGooeyText): tiêu đề "chất lỏng → chữ",
-  //      mô tả "mờ → rõ"; rời chỗ thì chạy ngược để ẩn. txtIn: bắt đầu hiện khi mép trên cụm chữ trồi qua chừng này × cao màn
-  //      · txtOut: bắt đầu ẩn khi cụm chữ đã trôi khỏi chỗ đứng chừng này × cao màn
+  //      mô tả "mờ → rõ". txtIn: bắt đầu hiện khi mép trên cụm chữ trồi qua chừng này × cao màn. Hiện rồi thì giữ nguyên chữ đầy đủ,
+  //      rời màn bằng cách trôi theo thanh cuộn (không mờ đi); ra hẳn khỏi màn mới đặt lại để lần sau hiện lại
+  //      · txtOut: không còn dùng (giữ để không lỗi khi truyền vào)
   txtIn: .92, txtOut: .03,
   // ---- Cuộn · Cúp đứng yên (calm: 1 = tắt hẳn lơ lửng / lắc tự do / vết loang · calmEnd: tắt xong ở mốc này)
   calm: 1, calmEnd: .12,
@@ -53,6 +54,9 @@ export const STORY_PRESET = {
   //      · exitStart / exitEnd: đoạn mờ đi (phần quãng 0 = hết section 3 · 1 = vòng gooey khớp vòng lớn Impact Awards)
   //      · glowFade: quầng xanh mờ đi bao nhiêu (1 = mất hẳn) · exitFade: cúp mờ đi bao nhiêu (0 = giữ rõ)
   ringFit: .72, exitStart: .2, exitEnd: .9, glowFade: 1, exitFade: 0,
+  // ---- Cuộn · Làm mượt trên màn cảm ứng (giây): cúp + quầng xanh bám theo thanh cuộn trễ chừng này → vuốt nhanh không nhảy cóc giữa
+  //      các khung (chữ vẫn đi đúng theo cuộn). 0 = tắt (đặt thẳng theo cuộn như máy tính)
+  smoothTouch: .14,
   // ---- Tương tác · Nghiêng theo con trỏ (section 3 + khung 5): tiltYaw / tiltPitch = góc tối đa khi con trỏ ở sát mép hero (độ)
   //      · tiltFollow: độ bám (1/s) · tiltCalm: bớt lắc tự do khi đang rê (0..1, chỉ thấy khi "Mức tắt chuyển động" < 1)
   tiltYaw: 25, tiltPitch: 14, tiltFollow: 4.1, tiltCalm: .7,
@@ -206,6 +210,13 @@ export async function initStoryIntro(opts = {}) {
     if (!txRaf) { txLast = 0; txRaf = requestAnimationFrame(txTick); }
   }
 
+  // đặt lại về ẩn ngay (chỉ gọi khi cụm chữ đã khuất khỏi màn → không thấy)
+  function resetTx(c) {
+    if (!c || (!c.on && c.items.every((it) => it.v === 0))) return;
+    c.on = false;
+    for (const it of c.items) { it.v = 0; it.wait = 0; paintTx(it); }
+  }
+
   /* ---- đo ---- */
   const M = { W: 0, H: 0, dirty: true, bh: [0, 0], brH: 0 };
   function measure() {
@@ -278,9 +289,16 @@ export async function initStoryIntro(opts = {}) {
   const stats = { fps: 0, ms: 0, at: 0, w: 1, h: 1, pr: devicePixelRatio || 1, q: 0, ex: 0, frame: 0, state: 'before', mobile: false, trophy: null };
   const sent = {};
   let raf = 0, last = 0, cvFade = false;
+  /* [mượt] màn cảm ứng (cuộn gốc của máy, không qua Lenis): vuốt nhanh làm thanh cuộn nhảy cả đoạn mỗi khung → cúp + quầng xanh (đặt thẳng
+     theo vị trí cuộn) nhảy cóc giữa các khung hình. Cúp + quầng đi theo tiến trình ĐÃ LÀM MƯỢT (qS bám q với hằng số thời gian smoothTouch giây)
+     → vuốt nhanh vẫn trôi liền. Chữ vẫn đi đúng 1:1 theo thanh cuộn. Nhảy xa (link neo, tải lại giữa trang) thì đặt thẳng, không trôi.
+     Máy tính: Lenis đã làm mượt cuộn → không làm mượt thêm (khỏi trễ). */
+  const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  let qS = NaN;
   function update(now = performance.now()) {
     raf = 0;
     const t0 = performance.now();
+    const fdt = last && now > last ? Math.min(.1, (now - last) / 1000) : 0;
     if (last && now > last) stats.fps += (1000 / (now - last) - stats.fps) * .12;
     last = now;
     if (M.dirty || hero.clientWidth !== M.W || hero.clientHeight !== M.H) measure();
@@ -301,8 +319,14 @@ export async function initStoryIntro(opts = {}) {
     const [ea, eb] = exitRange(b), ex0 = ea + (eb - ea) * clamp(+P.exitStart || 0, 0, 1), ex1 = ea + (eb - ea) * clamp(+P.exitEnd || 1, 0, 1);
     const ex = ex1 > ex0 ? smooth((y - ex0) / (ex1 - ex0)) : y >= ex1 ? 1 : 0;
 
+    // ---- tiến trình làm mượt cho cúp + quầng (chỉ màn cảm ứng không có Lenis cuộn hộ)
+    const tau = touchUI && !reduced && !window.WYLenis?.options?.syncTouch ? Math.max(0, +P.smoothTouch || 0) : 0;
+    if (!tau || !Number.isFinite(qS) || Math.abs(q - qS) > .3) qS = q;
+    else { qS += (q - qS) * (1 - Math.exp(-fdt / tau)); if (Math.abs(q - qS) < 2e-4) qS = q; }
+    const qT = qS, settling = qT !== q;
+
     // ---- cúp
-    const T = at(q, S, (k) => trophyKey(k, mob, rest));
+    const T = at(qT, S, (k) => trophyKey(k, mob, rest));
     let tx = T.x * W, ty = T.y * H, ts = Math.max(.05, T.s);   // tâm hình cúp (px trong hero) + cỡ
     // khung 5: viền gooey co về vòng tròn (k 0 → 1) → cúp dời về đúng tâm vòng + thu vừa lòng vòng, cùng nhịp. Tâm vòng chờ đứng yên trên
     // màn; hero thôi ghim (cuộn qua mốc b) thì gốc hero tính như lúc còn ghim → cúp nằm yên trong hero, cuộn lên cùng hero
@@ -316,7 +340,7 @@ export async function initStoryIntro(opts = {}) {
     const calm = clamp(+P.calm, 0, 1) * smooth(q / Math.max(.01, +P.calmEnd || .01));
     const tilt = { yaw: +P.tiltYaw || 0, pitch: +P.tiltPitch || 0, follow: Math.max(.1, +P.tiltFollow || 4.1), calm: clamp(+P.tiltCalm || 0, 0, 1) };
     const m = { q, s: ts, dx: tx - cx, dy: ty - cy, calm, yaw: T.yaw, pitch: T.pitch, roll: T.roll, tilt, tk: `${tilt.yaw}|${tilt.pitch}|${tilt.follow}|${tilt.calm}` };
-    if (q <= 0 && ex <= 0) Object.assign(m, { s: 1, dx: 0, dy: 0, yaw: 0, pitch: 0, roll: 0 });
+    if (qT <= 0 && ex <= 0) Object.assign(m, { s: 1, dx: 0, dy: 0, yaw: 0, pitch: 0, roll: 0 });
     if (TR.concat(['dx', 'dy', 'calm', 'tk']).some((n) => m[n] !== sent[n])) {
       Object.assign(sent, m); hero._awMove = m;
       hero.dispatchEvent(new CustomEvent('aw:move', { detail: m }));
@@ -331,7 +355,7 @@ export async function initStoryIntro(opts = {}) {
     // ---- quầng xanh
     const U = Math.max(W, H), gA = clamp(+P.gAlpha, 0, 1) * (1 - clamp(+(P.glowFade ?? 1), 0, 1) * ex);
     blobs.forEach((el, i) => {
-      const id = i ? 'b' : 'a', G = at(q, S, (k) => glowKey(id, k)), o = clamp(G.o, 0, 1) * gA;
+      const id = i ? 'b' : 'a', G = at(qT, S, (k) => glowKey(id, k)), o = clamp(G.o, 0, 1) * gA;
       el.style.opacity = o.toFixed(3);
       el.style.visibility = o > .002 ? 'visible' : 'hidden';
       if (o > .002) el.style.transform = `translate3d(${(G.x * W).toFixed(1)}px, ${(G.y * H).toFixed(1)}px, 0) rotate(${G.r.toFixed(2)}deg) scale(${(G.w * U / 200).toFixed(4)}, ${(G.h * U / 200).toFixed(4)})`;
@@ -353,7 +377,7 @@ export async function initStoryIntro(opts = {}) {
     }
 
     // ---- 2 cụm chữ (khung 2 · khung 3): đứng giữa trong đoạn yên của khung, ngoài đoạn đó trôi theo thanh cuộn (× textSpeed).
-    //      Hiện (kiểu cover Impact Awards) khi mép trên cụm trồi qua txtIn × cao màn · ẩn (chạy ngược) khi đã trôi khỏi chỗ đứng txtOut × cao màn
+    //      Hiện (kiểu cover Impact Awards) khi mép trên cụm trồi qua txtIn × cao màn, rồi giữ nguyên — rời màn bằng cách trôi theo cuộn, không mờ đi
     txt.forEach((el, i) => {
       const fi = f[i + 1], pS = a + (fi - h) * len, pE = a + Math.min(fi + h, i === 0 ? f[2] - h : 1) * len;
       const off = y < pS ? (pS - y) * sp : y > pE ? -(y - pE) * sp : 0;
@@ -363,25 +387,36 @@ export async function initStoryIntro(opts = {}) {
         const x = mob ? 0 : ((i ? P.txL : P.txR) * W);
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
       }
-      const inPx = clamp(+(P.txtIn ?? .92), 0, 1.5) * H - (tyc - M.bh[i] / 2), outPx = clamp(+(P.txtOut ?? .03), 0, 1) * H;
-      setTx(TX[i], q > 0 && off <= Math.max(0, inPx) && off >= -outPx);
+      // hiện 1 lần khi trồi qua txtIn rồi GIỮ NGUYÊN chữ đầy đủ — rời màn là do trôi theo thanh cuộn, không mờ tan. Chỉ khi cụm chữ đã
+      // ra hẳn khỏi màn (không còn thấy) mới đặt lại về trạng thái ẩn (tức thì, không chạy hiệu ứng) để lần sau quay lại thì hiện lại
+      const inPx = clamp(+(P.txtIn ?? .92), 0, 1.5) * H - (tyc - M.bh[i] / 2);
+      if (!vis || q <= 0) resetTx(TX[i]);
+      else if (off <= Math.max(0, inPx)) setTx(TX[i], true);
     });
 
     box.classList.toggle('is-on', q > 0);
     const fr = q <= 0 ? 0 : T._seg ? -1 : S.reduce((acc, [qq, kk]) => (q >= qq ? kk : acc), 0);
     const state = rk > 0 ? (rk < 1 ? 'ringing' : y > R.b ? 'away' : 'inring') : ex > 0 ? (ex < 1 ? 'exit' : 'gone') : q <= 0 ? 'before' : T._seg ? `to${T._seg[1]}` : `f${fr}`;
     Object.assign(stats, { q, ex, rk, frame: fr, state, mobile: mob, at: now, ms: performance.now() - t0, w: W, h: H, pr: devicePixelRatio || 1,
-      trophy: { x: +tx.toFixed(1), y: +ty.toFixed(1), s: +ts.toFixed(3), yaw: +T.yaw.toFixed(1) }, ring: R && { x: +R.x.toFixed(1), y: +R.y.toFixed(1), r: +R.r.toFixed(1), k: +R.k.toFixed(3) } });
+      trophy: { x: +tx.toFixed(1), y: +ty.toFixed(1), s: +ts.toFixed(3), yaw: +T.yaw.toFixed(1) }, ring: R && { x: +R.x.toFixed(1), y: +R.y.toFixed(1), r: +R.r.toFixed(1), k: +R.k.toFixed(3) }, qS: +qT.toFixed(4) });
+    if (settling) raf = requestAnimationFrame(update);   // cúp còn đang trôi tới vị trí theo cuộn → chạy tiếp khung sau
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(update); };
 
-  addEventListener('scroll', kick, { passive: true });
+  /* [mobile-perf] chỉ chạy theo cuộn khi đang ở gần hero / section 3 / đoạn nối (trong màn ± 1 màn). Trước đây MỌI khung cuộn trên cả trang
+     (tới tận footer) đều chạy update() → đọc vị trí khối (ép tính lại layout) + đo vòng nối. Ra / vào vùng gần (kể cả nhảy cuộn xa)
+     → IntersectionObserver chạy update() 1 lần để chốt trạng thái cuối. */
+  const nearSet = new Set();
+  let near = true;
+  const nearIO = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) nearSet.add(e.target); else nearSet.delete(e.target); } near = nearSet.size > 0; kick(); }, { rootMargin: '100% 0px' });
+  for (const el of [hero, sec, gb]) if (el) nearIO.observe(el);
+  addEventListener('scroll', () => { if (near) kick(); }, { passive: true });
   addEventListener('resize', () => { M.dirty = true; kick(); }, { passive: true });
   new ResizeObserver(() => { M.dirty = true; kick(); }).observe(box);
   hero.addEventListener('ht:fit', () => { M.dirty = true; kick(); });   // cúp đổi khung (resize)
   document.fonts?.ready.then(() => { M.dirty = true; kick(); });
   // Lenis cuộn trong vòng rAF riêng → cập nhật ngay sau mỗi lần Lenis đặt vị trí (cúp + chữ cùng khung với trang)
-  window.WYLenis?.on?.('scroll', () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } update(performance.now()); });
+  window.WYLenis?.on?.('scroll', () => { if (!near) return; if (raf) { cancelAnimationFrame(raf); raf = 0; } update(performance.now()); });
   measure(); update();
   box.classList.add('is-ready');
   bg?.classList.add('is-ready');

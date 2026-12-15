@@ -250,8 +250,13 @@ export async function initGooBridge(opts = {}) {
 
   /* ---- đo ---- */
   const M = { dirty: true, W: 0, H: 0, PAD: 90, ES: .6, blur: 21.6, fx: IA_FX, bwH: 2, rH: 32, bwN: 2, rN: 32 };   // ES = cover section 4 (0.6)
+  /* [mobile-perf] màn cảm ứng: thanh địa chỉ thụt / trồi làm innerHeight đổi liên tục trong lúc cuộn → trước đây mỗi khung đều đo lại + cấp lại
+     canvas / bộ đệm WebGL (giật). Giờ chỉ đo lại khi đổi BỀ NGANG; chiều cao lấy lớn nhất từng gặp (canvas đủ phủ cả khi thanh địa chỉ thụt vào). */
+  const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const vpW = () => document.documentElement.clientWidth || innerWidth;
+  const vpH = () => (touchUI && vpW() === M.W ? Math.max(M.H, innerHeight) : innerHeight);
   function measure() {
-    M.W = document.documentElement.clientWidth || innerWidth; M.H = innerHeight;
+    M.W = vpW(); M.H = vpH();
     const cr = cover.getBoundingClientRect(), cw = cr.width || M.W, ch = cr.height || 600;
     M.blur = IA_FX.gooeySize * .01 * Math.min(cw, ch);   // = độ mờ px của cover section 4 → cùng độ dày viền
     M.PAD = Math.round(M.blur * 3 + 24);
@@ -502,11 +507,18 @@ export async function initGooBridge(opts = {}) {
      → không loé, không giật · cuộn ngược qua c2: vòng nối hiện lại ngay (đang trùng cover) rồi mới ẩn cover. */
   const FADE = 240;
   let handed = null, fade = 0;
+  /* [mượt] bước 4 (tách vòng, c1 → c2) do CHÍNH cover vẽ: cover._wyGoo.override nhận các vòng thật (toạ độ trong cover) → trả các vòng đang
+     tách theo tiến trình cuộn lúc vẽ. Canvas cover nằm trong section 4, cuộn cùng trang → các vòng đi đúng nhịp khung section, không còn
+     lệch / giật như khi vẽ trên canvas cố định của vòng nối (trước đây bàn giao ở c2, cả bước tách chạy trên canvas cố định). */
+  function splitOverride(L) {
+    const { c1, c2 } = ranges(), ps = clamp((scrollY - c1) / (c2 - c1), 0, 1);
+    return ps >= 1 ? L : splitShapes(ps, L);
+  }
   function setHanded(v, now) {
     if (v === handed) return;
     const first = handed === null; handed = v;
     // [mobile-perf] cover ẩn dưới vòng nối → cover thôi vẽ shader (chỉ chạy vật lý); tới lúc bàn giao vẽ ngay 1 khung mới rồi mới hiện
-    const g = cover._wyGoo; if (g) { g.hold = !v; if (v) g.paint?.(); }
+    const g = cover._wyGoo; if (g) { g.hold = !v; g.override = v ? splitOverride : null; if (v) g.paint?.(); }
     cover.style.transition = 'none';
     if (v) { cover.style.opacity = ''; fade = first || reduced ? 0 : now; }
     else { cover.style.opacity = '0'; fade = 0; }
@@ -519,7 +531,7 @@ export async function initGooBridge(opts = {}) {
     raf = 0;
     const t0 = performance.now(), dt = last ? Math.min(.033, Math.max(0, (now - last) / 1000)) : 0; last = now;
     if (dt) stats.fps += (1 / dt - stats.fps) * .12;
-    if (M.dirty || (document.documentElement.clientWidth || innerWidth) !== M.W || innerHeight !== M.H) measure();
+    if (M.dirty || vpW() !== M.W || vpH() !== M.H) measure();
     t += dt * (+P.waveSpeed || 0);
     // bản sao vật lý cover: đúng nhịp vòng lặp của cover (bước ≤ 33ms, dừng khi cover ra khỏi màn ± 120px / tab ẩn)
     if (sim.run) {
@@ -531,14 +543,16 @@ export async function initGooBridge(opts = {}) {
     const L = cr0 ? real.map((s) => ({ ...s, x: cr0.left + s.x, y: cr0.top + s.y })) : simShapes();   // toạ độ trong cover → toạ độ màn hình
     const { a, b, c1, c2 } = ranges(), y = scrollY;
     const pb = clamp((y - a) / (b - a), 0, 1), pc = clamp((y - b) / (c1 - b), 0, 1), ps = clamp((y - c1) / (c2 - c1), 0, 1);
-    setHanded(y >= c2 - .5, now);
+    setHanded(y >= c1 - .5, now);
+    // hết bước tách thì thôi nhờ cover vẽ hộ (cover tự chạy) — để vòng lặp cover khỏi đọc vị trí khối mỗi khung
+    const g = cover._wyGoo; if (g && handed) g.override = y < c2 - .5 ? splitOverride : null;
     const fading = handed && fade > 0 && now - fade < FADE;
     if (handed && !fading) fade = 0;
-    const show = y > a + .5 && (y < c2 - .5 || fading);
+    const show = y > a + .5 && (y < c1 - .5 || fading);
     let S = null;
     if (show) {
       const F = box(hero, M.bwH, M.rH);
-      S = handed ? { list: L, cx: L[0].x, cy: L[0].y, state: 'done', op: 1 - (now - fade) / FADE } : shape(pb, pc, ps, F, dt, L, c1 - y);
+      S = handed ? { list: splitShapes(ps, L), cx: L[0].x, cy: L[0].y, state: 'done', op: 1 - (now - fade) / FADE } : shape(pb, pc, ps, F, dt, L, c1 - y);
       const scrolled = y !== lastSY;
       if (scrolled || S.list || now - lastDraw >= 32 || !shown) {   // vòng nhỏ đứng yên: mép gợn 30 khung/giây là đủ; lúc tách vòng vẽ mọi khung (vòng trôi theo cover)
         lastDraw = now; lastSY = y;
@@ -557,7 +571,7 @@ export async function initGooBridge(opts = {}) {
     Object.assign(stats, {
       y, n: (stats.n || 0) + 1, p: +clamp((y - a) / (c2 - a), 0, 1).toFixed(4), pb: +pb.toFixed(4), pc: +pc.toFixed(4), ps: +ps.toFixed(4), at: show ? now : stats.at, ms: performance.now() - t0,
       w: M.W, h: M.H, pr: devicePixelRatio || 1,
-      state: !show ? (y >= c2 - .5 ? 'done' : 'before') : S.state,
+      state: !show ? (y >= c2 - .5 ? 'done' : y >= c1 - .5 ? 'split' : 'before') : S.state,
       shape: S ? (S.list ? { x: +S.cx.toFixed(1), y: +S.cy.toFixed(1), rx: +T0.rx.toFixed(1), ry: +T0.ry.toFixed(1), n: S.list.length } : { x: +S.cx.toFixed(1), y: +S.cy.toFixed(1), rx: +S.rf(1, 0, 0).toFixed(1), ry: +S.rf(0, 1, TAU / 4).toFixed(1) }) : null,
       ring: { x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), rx: +T0.rx.toFixed(1), ry: +T0.ry.toFixed(1) },
       bridged: handed, fading, simRun: sim.run,
@@ -569,15 +583,19 @@ export async function initGooBridge(opts = {}) {
      bản sao vật lý đang chạy. Trước đây MỌI khung cuộn trên cả trang đều chạy frame() → ranges() đọc vị trí 2 khối (ép tính lại layout),
      kể cả khi đang ở tận footer. Ra / vào vùng gần (kể cả nhảy cuộn xa) → IntersectionObserver kick() 1 lần để chốt trạng thái. */
   let near = true;
+  const nearSet = new Set();
   const awake = () => near || shown || !!raf;
-  new IntersectionObserver((es) => { near = es[es.length - 1].isIntersecting; kick(); }, { rootMargin: '100% 0px' }).observe(sec);
+  // theo dõi cả hero, quãng nối và section 4: nhảy cuộn xa / tải lại trang giữa chừng (vd. đang ở cover section 4) vẫn chốt đúng
+  // trạng thái bàn giao (trước đây chỉ theo #wy-gb → nhảy thẳng tới section 4 thì cover kẹt ở opacity 0, không vẽ)
+  const nearIO = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) nearSet.add(e.target); else nearSet.delete(e.target); } near = nearSet.size > 0; kick(); }, { rootMargin: '100% 0px' });
+  for (const el of [hero, sec, next]) nearIO.observe(el);
   addEventListener('scroll', () => { if (awake()) kick(); }, { passive: true });
   /* Canvas vòng nối là position: fixed, vẽ theo vị trí khung hero / section 4 đo lúc vẽ. Lenis cuộn trang trong vòng rAF RIÊNG: nếu khung của
      vòng nối chạy TRƯỚC Lenis thì trang dịch sau khi đã vẽ → vòng + vùng cắt (clip-path / mask) lệch 1 khung so với cover thật. Máy lag (1 khung
      dài) thì lệch thấy rõ: một dải gooey của cover bị vùng cắt cũ che mất. → vẽ lại NGAY sau mỗi lần Lenis đặt vị trí cuộn (cùng khung). */
   const lenis = window.WYLenis;
   if (lenis?.on) lenis.on('scroll', () => { if (!awake()) return; if (raf) { cancelAnimationFrame(raf); raf = 0; } frame(performance.now()); });
-  addEventListener('resize', () => { M.dirty = true; kick(); }, { passive: true });
+  addEventListener('resize', () => { if (!touchUI || vpW() !== M.W) M.dirty = true; kick(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { simKick(); kick(); });
   // cùng 2 bộ quan sát như cover: đổi cỡ → bố cục lại (giữ độ lệch đang có) · vào / ra màn ± 120px → chạy / dừng (IntersectionObserver lấy es[0] như cover)
   new ResizeObserver(() => { simLayout(); M.dirty = true; kick(); }).observe(cover);
@@ -604,7 +622,7 @@ export async function initGooBridge(opts = {}) {
     get progress() { return progress(); },
     /** cuộn trang tới tiến trình p (0..1) */
     seek, play, stopPlay, get playing() { return !!playing; },
-    /** mốc cuộn (px): a = section 3 vừa hoàn chỉnh · b = hero thôi ghim · c1 = vòng nhỏ thành vòng lớn · c2 = các vòng tách xong, bàn giao cover */
+    /** mốc cuộn (px): a = section 3 vừa hoàn chỉnh · b = hero thôi ghim · c1 = vòng khớp vòng lớn, bàn giao cover (cover vẽ bước tách) · c2 = các vòng tách xong */
     ranges,
     /** vòng tròn lúc này cho cúp (story-intro.js): { x, y, r, k, b, ring } toạ độ màn hình — xem ringNow() */
     ring: ringNow,

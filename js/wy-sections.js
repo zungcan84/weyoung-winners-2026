@@ -1002,7 +1002,10 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
       g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, src.width, src.height); g2.fillStyle = '#fff'; g2.beginPath();
       /* [pa-0.9.3] vòng có vết lõm: đường bao theo góc (gooShape — cùng chiều quay với ellipse() để vùng chồng nhau vẫn hợp lại khi fill);
          bán kính elip theo góc trừ đi độ lõm × hình chuông (1 − x²)² quanh hướng chạm da, nửa bề rộng dw. */
-      for (const s of shapes(t)) gooShape(g2, (s.x + PAD) * ES, (s.y + PAD) * ES, s.rx * ES, s.ry * ES, s.dd * ES, s.da, s.dw);   // toạ độ cover → canvas (lệch PAD)
+      // [goo-bridge] goo.override: vòng nối section 3 → 4 nhờ cover vẽ bước "các vòng tách ra từ vòng lớn" ngay trên canvas của cover (cuộn
+      // cùng trang, không lệch khung như canvas cố định của vòng nối) — nhận danh sách vòng thật, trả danh sách cần vẽ
+      const list = goo.override ? goo.override(shapes(t)) : shapes(t);
+      for (const s of list) gooShape(g2, (s.x + PAD) * ES, (s.y + PAD) * ES, s.rx * ES, s.ry * ES, (s.dd || 0) * ES, s.da || 0, s.dw || .6);   // toạ độ cover → canvas (lệch PAD)
       // [pa-1.6.0] giọt của hero (bọt khí + dải nền) nằm trong vùng canvas này → vẽ chung (liền mạch qua ranh giới 2 khối)
       const cr = cover.getBoundingClientRect(); gooPaintOthers(layer, g2, { x: cr.left, y: cr.top }, PAD, PAD, ES, src.width, src.height);
       g2.fill();
@@ -1021,7 +1024,7 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     // [hero-trophy] cho vòng nối section 3 → 4 (goo-bridge.js) đọc đúng các vòng cover đang vẽ (toạ độ trong cover) — khỏi chạy bản sao vật lý dễ lệch khi lag
     // [mobile-perf] hold: goo-bridge.js đặt true khi cover đang bị ẩn dưới vòng nối (opacity 0) → vẫn chạy vật lý (vòng nối đọc shapes()) nhưng
     // KHÔNG vẽ shader (trước đây 2 shader gooey cùng chạy suốt đoạn nối, điện thoại tụt khung). Lúc bàn giao, goo-bridge gọi paint() rồi mới hiện cover.
-    const goo = cover._wyGoo = { shapes: () => shapes(t), running: () => !!raf || reduce, hold: false, paint: () => { if (rend && W > 0) paint(t); } };
+    const goo = cover._wyGoo = { shapes: () => shapes(t), running: () => !!raf || reduce, hold: false, override: null, paint: () => { if (rend && W > 0) paint(t); } };
 
     /* ---- vòng vẽ: chỉ chạy khi cover trong màn hình + tab đang hiện ---- */
     let raf = 0, last = 0, t = 0, vis = false;
@@ -1069,7 +1072,11 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     const TITLES = ['#hero .h-title', '.ia-cat .ia-ct h3', '[data-goo-text]', ...(opts.targets || [])];
     const DESCS = ['#hero .h-head > p', '.ia-title', '.ia-desc', '.ia-cat .ia-ct p', '.ia-cat .ia-cnt', '.ia-cat .ia-btn',   // [pa-1.6.5] bỏ nút Vote trên thẻ đề cử (.ni-vote) — hiện ngay, không mờ → rõ
       '.ftr .f-txt', '.ftr .btn-grn', '[data-blur-text]', ...(opts.descs || [])];
+    // [list] thẻ đề cử (.ni): hiện lần lượt "mờ → rõ + trồi nhẹ" (CSS .wy-ci) khi cuộn tới — luôn SAU tiêu đề + mô tả + nút của hạng mục
+    const CARDS = ['.ia-cat .ni', ...(opts.cards || [])];
     const DUR = 1.33, STAG = .12;   // [pa-1.6.3] nhanh hơn 5% (1.4s → 1.33s)
+    // [list] khoảng nghỉ sau mỗi loại phần tử trong 1 lượt hiện: tiêu đề → mô tả → nút → thẻ (thẻ sau cách nhau GAP.card)
+    const GAP = { title: .32, desc: .2, card: .1 };
     const items = [], descs = [];
     let svg = doc.getElementById('wy-gt-defs');
     if (!svg) { svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'wy-gt-defs'; svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; doc.body.appendChild(svg); }
@@ -1121,11 +1128,17 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     }
     const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
     // hiện một lượt: sắp theo vị trí trên màn hình rồi trễ lần lượt (tiêu đề: lùi điểm bắt đầu; mờ → rõ: biến --bt-d = animation-delay)
+    // [list] thứ tự trong 1 lượt: theo vị trí (trên → dưới, trái → phải) → tiêu đề, mô tả, nút rồi mới tới thẻ; độ trễ cộng dồn theo loại
+    //   phần tử đứng trước (GAP). Thẻ trồi vào màn sau đó (cuộn tới đâu) thì hiện ngay, các thẻ cùng hàng cách nhau GAP.card
     function reveal(list) {
+      let acc = 0, prev = '';
       list.map((el) => ({ el, r: el.getBoundingClientRect() }))
         .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 8 ? a.r.top - b.r.top : a.r.left - b.r.left))
-        .forEach(({ el }, i) => {
-          const d = i * STAG, it = el._wyGtItem;
+        .forEach(({ el }) => {
+          const kind = el._wyGtItem ? 'title' : el._wyCard ? 'card' : 'desc';
+          if (prev) acc += GAP[prev] ?? STAG;
+          prev = kind;
+          const d = acc, it = el._wyGtItem;
           if (it) { if (it.v < 1) { if (it.v <= 0) it.v = -d / DUR; it.play = true; kick(); } }
           else { el.style.setProperty('--bt-d', d.toFixed(2) + 's'); el.classList.add('is-in'); }
         });
@@ -1159,6 +1172,12 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
       doc.querySelectorAll(sel).forEach((el) => {
         if (el._wyGt || el._wyBt) return; el._wyBt = 1;
         el.classList.add('wy-bt'); descs.push(el); io.observe(el);
+      });
+    }
+    for (const sel of CARDS) {
+      doc.querySelectorAll(sel).forEach((el) => {
+        if (el._wyGt || el._wyBt) return; el._wyBt = 1; el._wyCard = 1;
+        el.classList.add('wy-ci'); descs.push(el); io.observe(el);
       });
     }
     if (!items.length && !descs.length) return false;
