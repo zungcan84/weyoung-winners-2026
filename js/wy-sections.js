@@ -1077,7 +1077,7 @@ vec4 maxPair(vec2 uv){   // lớn nhất từng kênh dọc hướng uP1.xy tron
     const DUR = .8, STAG = .12;   // [list] tiêu đề gooey nhanh hơn (1.33s → 0.8s) để mô tả / nút / thẻ không phải chờ lâu
     // [list] khoảng nghỉ sau mỗi loại phần tử trong 1 lượt hiện: tiêu đề → mô tả → nút → thẻ (thẻ sau cách nhau GAP.card)
     //   title: chờ tiêu đề gooey gần rõ hẳn (~65% của DUR) rồi mô tả mới bắt đầu → thấy rõ thứ tự tiêu đề → mô tả → nút → thẻ
-    const GAP = { title: .5, desc: .22, card: .08 };
+    const GAP = { title: .65, desc: .22, card: .08 };
     const items = [], descs = [];
     let svg = doc.getElementById('wy-gt-defs');
     if (!svg) { svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'wy-gt-defs'; svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; doc.body.appendChild(svg); }

@@ -130,7 +130,9 @@ export async function initStoryIntro(opts = {}) {
        alpha 0 0 0 16 −6) + blur ngoài giảm dần, ký tự tỏ dần theo thứ tự đọc · mô tả "mờ → rõ" 1.1s (blur 14px → 0, trong suốt → rõ,
        cubic-bezier(.22, .7, .2, 1)) · cách nhau .12s (trên trước). Khác cover: không đợi ra khỏi màn mới đặt lại — rời chỗ đứng thì chạy NGƯỢC
        (mô tả tan trước, ký tự cuối tắt trước) → thấy chữ biến mất. Chữ gốc giữ trong .wy-sr cho trình đọc màn hình. Giảm chuyển động: hiện ngay. */
-  const GT_DUR = 1.33, BT_DUR = 1.1, STAG = .12;
+  const GT_DUR = .8, BT_DUR = .9, STAG = .12;
+  // hiện: tiêu đề xong (gần rõ hẳn) rồi mới tới mô tả — mô tả chờ chừng này giây sau khi tiêu đề bắt đầu
+  const DESC_AFTER = .65;
   const bez = (x1, y1, x2, y2) => { const f = (a, b, u) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
     return (t) => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (f(x1, x2, m) < t) lo = m; else hi = m; } return f(y1, y2, (lo + hi) / 2); }; };
   const btEase = bez(.22, .7, .2, 1);
@@ -187,7 +189,7 @@ export async function initStoryIntro(opts = {}) {
   let txRaf = 0, txLast = 0;
   function txTick(now) {
     txRaf = 0;
-    const dt = txLast ? Math.min(.05, Math.max(0, (now - txLast) / 1000)) : 0; txLast = now;
+    const dt = txLast ? Math.min(.25, Math.max(0, (now - txLast) / 1000)) : 0; txLast = now;   // đếm theo giờ thật: máy rớt khung không làm tiêu đề chậm lại
     let busy = false;
     for (const c of TX) {
       const to = c.on ? 1 : 0;
@@ -206,7 +208,7 @@ export async function initStoryIntro(opts = {}) {
     if (!c || c.on === on) return;
     c.on = on;
     const n = c.items.length;
-    c.items.forEach((it, i) => { it.wait = it.v === (on ? 0 : 1) ? (on ? i : n - 1 - i) * STAG : 0; });
+    c.items.forEach((it, i) => { it.wait = it.v === (on ? 0 : 1) ? (on ? (i ? DESC_AFTER : 0) : (n - 1 - i) * STAG) : 0; });
     if (!txRaf) { txLast = 0; txRaf = requestAnimationFrame(txTick); }
   }
 
