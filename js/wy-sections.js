@@ -77,7 +77,14 @@
     const root = doc.documentElement;
     if (!('contentVisibility' in root.style) || !doc.querySelector('.ia-cat') || /[?&]cv=0\b/.test(location.search)) return false;
     let raf = 0;
-    const arm = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { raf = 0; root.classList.add('wy-cv'); }); }); };
+    /* [mobile] chiều cao giữ chỗ = chiều cao THẬT đo được của từng khối (ghi thẳng vào contain-intrinsic-size), không trông vào cỡ "ghi nhớ"
+       của trình duyệt. Safari / iPhone không ghi nhớ cỡ cho khối chưa từng bị bỏ qua → khi bật, mọi khối xa màn co về 1000px rồi nở lại lúc
+       cuộn tới; Safari không có scroll anchoring nên cuộn lên / xuống nhanh thì cả trang nhảy sang section khác. */
+    const pin = () => doc.querySelectorAll('.ia-cat').forEach((el) => {
+      const h = el.offsetHeight;
+      if (h > 0) el.style.containIntrinsicSize = `auto ${Math.round(el.offsetWidth)}px auto ${h}px`;
+    });
+    const arm = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { raf = 0; pin(); root.classList.add('wy-cv'); }); }); };
     const loaded = doc.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }));
     Promise.all([loaded, doc.fonts ? doc.fonts.ready : null]).then(arm);
     onResize(() => { root.classList.remove('wy-cv'); arm(); });

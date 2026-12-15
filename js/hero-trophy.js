@@ -2033,6 +2033,7 @@ export function initHeroWords(sel = '#hero-trophy', opts = {}) {
      Chỉ dịch bằng thuộc tính CSS translate (compositor) → không vẽ lại chữ.
      Mô tả hero (opts.fade, mặc định .ht-description) TAN BIẾN cùng tiến trình đó = "mờ → rõ" chạy ngược (docs/04-animation:
      blur 0 → 14px + opacity 1 → 0, smoothstep theo cuộn) → chữ 2 bên ra khỏi màn đúng lúc mô tả tan hết */
+  const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches;
   const fadeEl = opts.fade === null ? null : root.querySelector(opts.fade || '.ht-description');
   function slide() {
     const a = root._srMove?.words || 0;
@@ -2040,7 +2041,9 @@ export function initHeroWords(sel = '#hero-trophy', opts = {}) {
     if (fadeEl) {
       const e = smooth(a);
       fadeEl.style.opacity = e > 0 ? (1 - e).toFixed(3) : '';
-      fadeEl.style.filter = e > 0 && !reduce ? `blur(${(e * 14).toFixed(2)}px)` : '';
+      // [mobile-perf] điện thoại / màn cảm ứng: chỉ mờ dần (opacity) — blur đổi bán kính MỖI KHUNG cuộn bắt vẽ lại cả khối chữ có bộ lọc
+      // → đầu section 2 (lúc dải card vừa hiện) giật trên iPhone. Máy tính giữ hiệu ứng "rõ → mờ" như cũ
+      fadeEl.style.filter = e > 0 && !reduce && !touchUI ? `blur(${(e * 14).toFixed(2)}px)` : '';
       fadeEl.style.visibility = e >= 1 ? 'hidden' : '';
     }
   }

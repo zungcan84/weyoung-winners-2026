@@ -619,6 +619,9 @@ export async function initSpiralRibbon(opts = {}) {
     new ResizeObserver(() => { resize(); kick(); }).observe(hero);
     document.addEventListener('visibilitychange', kick);
     resize(); apply();
+    /* [mobile-perf] làm nóng trước: biên dịch shader + đẩy tấm ảnh card (atlas + mipmap) lên GPU NGAY lúc khởi tạo, cho cả 2 canvas.
+       Trước đây việc này dồn vào khung đầu tiên dải hiện ra (đầu section 2) → điện thoại khựng mạnh đúng lúc dải bắt đầu xuất hiện. */
+    for (const r of [rB, rF]) { try { r.initTexture?.(atlas.tex); r.compile(scene, camera); } catch (e) { /* bỏ qua: sẽ biên dịch lúc vẽ */ } }
     ready = true; frame(performance.now()); kick();
     sec.classList.add('is-ready');
 
