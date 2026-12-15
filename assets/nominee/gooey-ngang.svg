@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="43" height="10" viewBox="0 0 43 10" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="gooey ">
+<g id="Rectangle 161126542">
+<use xlink:href="#stroke0_0_7" fill="black"/>
+<mask id="stroke1_0_7" fill="white">
+<use xlink:href="#stroke0_0_7"/>
+</mask>
+<path d="M0 0H43L37.7205 0C34.6195 0 32.1055 2.51391 32.1055 5.61497C32.1055 8.03676 34.0688 10 36.4906 10H43H0H6.50942C8.9312 10 10.8945 8.03676 10.8945 5.61497C10.8945 2.51391 8.38054 0 5.27948 0L0 0Z" stroke-width="2" stroke="black" mask="url(#stroke1_0_7)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_7" d="M0 0H43L37.7205 0C34.6195 0 32.1055 2.51391 32.1055 5.61497C32.1055 8.03676 34.0688 10 36.4906 10H43H0H6.50942C8.9312 10 10.8945 8.03676 10.8945 5.61497C10.8945 2.51391 8.38054 0 5.27948 0L0 0Z"/>
+</defs>
+</svg>

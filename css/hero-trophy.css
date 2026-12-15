@@ -1,0 +1,944 @@
+/* hero-trophy/hero-trophy.css — Hero cúp (dark theme), theo token WeYoung (frontend-kit/skills/weyoung-frontend-style) */
+
+/* ---- nền chung (= style.css: font, token, .frame) ---- */
+@font-face { font-family: "Cossette"; src: url("https://event.mediacdn.vn/web_fonts/SVN-CossetteTexte-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cossette"; src: url("https://event.mediacdn.vn/web_fonts/SVN-CossetteTexte-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
+:root {
+  --g: #18e265; --b: #7993ff;
+  --r: 32px; --gap: 2px; --bw: 2px; --edge: 20px;
+  --ease-pop: cubic-bezier(0.3, 1.3, 0.5, 1);
+  --button-move-duration: 0.22s;
+  --bar-h: 32px;                                                 /* cao thanh dưới cố định .wybar — initBottomBar() đo lại thật */
+  --above-bar: calc(var(--edge) + var(--bar-h) + 24px);          /* đáy các khối nội dung đứng trên thanh dưới */
+}
+@media (min-width: 761px) { :root { --edge: 24px; --gut: 24px; } }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: #fff; }
+body { font: 14px/1.25 "Cossette", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+.wy-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.frame {
+  position: relative; margin: var(--gap);
+  border: var(--bw) solid #000; border-radius: var(--r);
+  overflow: hidden; clip-path: inset(0 round var(--r)); isolation: isolate;
+}
+/* biến thể tối của .frame: nền gần đen, chấm bi trắng 7px, viền sáng mảnh bên trong để khung không chìm vào nền trang đen */
+.frame--dark {
+  background-color: #080808;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* ---- [VIEW: HeroTrophy] ---- */
+.ht { height: calc(100vh - 2 * var(--gap)); height: calc(100svh - 2 * var(--gap)); min-height: 560px; touch-action: pan-y; }
+/* quầng nền mờ: chỉ còn ánh xanh tím góc trên phải (đã bỏ đèn rọi trắng giữa + ánh xanh lá dưới đáy, cả máy tính lẫn điện thoại) */
+.ht::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 36% 30% at 88% -8%, rgba(121, 147, 255, 0.14), transparent 70%);
+}
+/* .ht-stage: lớp cúp (đứng chỗ z-index 1 của canvas cũ) = canvas cúp + dòng WEYOUNG AWARDS section 3, nhóm hoà trộn riêng (isolation)
+   → mix-blend-mode của dòng chữ chỉ trộn với cúp, không với quầng xanh / nền hero bên dưới */
+.ht-stage { position: absolute; inset: 0; z-index: 1; isolation: isolate; }
+.ht-cv { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1); }
+.ht.is-ready .ht-cv { opacity: 1; }
+
+/* ---- [VIEW: TopBar] cụm trên CỐ ĐỊNH xuyên suốt trang (#wytop: logo Wy26 trên-trái · nav pill trên-phải), nằm ngoài hero.
+   Lùi vào đúng bằng khe + viền khung (--gap + --bw) để logo / nav đứng y chỗ cũ so với khung hero. Bản thân lớp này không bắt chuột
+   (khoảng trống giữa 2 cụm vẫn rê được cúp), chỉ logo + nav bắt chuột. Theme theo nền: JS initTopBar thêm .is-light trên khối sáng ---- */
+.wytop {
+  position: fixed; z-index: 50; top: 0; left: 0; right: 0; height: 0;
+  margin: calc(var(--gap) + var(--bw)); pointer-events: none;
+}
+
+/* ---- nav pill #hnav góc trên phải (frontend-kit docs/07 "Nav pill" + docs/08 §A màng goo) ----
+   ☰ · avatar: viên TRẮNG cao 50 (chữ + icon đen) cho nổi trên nền tối, cách 6px, nối bằng màng goo SVG (JS gooMembrane, lớp .ftg-layer
+   nằm dưới nội dung nút). Rê chuột / focus: viên chuyển xanh --g, chữ + icon vẫn đen. Không có JS: mỗi viên tự có nền trắng. */
+.hnav { position: absolute; z-index: 4; top: var(--edge); right: var(--edge); height: 50px; max-height: 50px; pointer-events: auto; }
+.hn-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 50px; }
+.hn-i {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 50px; min-width: 50px; margin: 0; padding: 0 22px; border: 0; border-radius: 25px;
+  background: #fff; box-shadow: none;
+  font: 700 14px/17.5px "Cossette", system-ui, sans-serif; color: #000; white-space: nowrap; cursor: pointer;
+  transition: color 0.18s, background-color 0.18s, translate var(--button-move-duration) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.hn-i::after { content: ""; position: absolute; inset: -5px; }              /* vùng hover cho các nút trong menu */
+.hn-i:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.hnav:not(.has-membrane) .hn-i.is-hi { background: var(--g); }
+.has-membrane .hn-i { background: transparent; }
+.hn-i img:not(.hn-av) { display: block; flex: none; filter: brightness(0); transition: filter 0.2s; }  /* icon gốc màu trắng → đen trên viên trắng / xanh */
+.hn-row > .hn-i { width: 40px; min-width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.hn-row .hn-burger, .hn-row .hn-user { width: 40px; }
+.hn-row .hn-burger img { position: absolute; left: 9px; top: 9px; width: 22px; height: 22px; transition: opacity 0.2s, transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.2s; }
+.hn-burger .hn-ic-x { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+.hnav.open .hn-ic-menu { opacity: 0; transform: rotate(90deg) scale(0.5); }
+.hnav.open .hn-ic-x { opacity: 1; transform: none; }
+.hn-av { display: block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+
+/* menu bung xuống dưới nav, toàn bộ tab canh mép phải theo avatar; từng mảnh lần lượt theo --o, có nảy.
+   Khoảng cách dọc 15px (= cổ nối gooey-neck-menu.svg 28 × 15 của kit): đủ xa để các viên không tự dính vào ☰ / avatar,
+   chỉ nối với nhau qua cổ goo dọc (JS vẽ) */
+.hn-menu {
+  position: absolute; z-index: 1; top: 65px; right: 0; width: max-content;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 15px;
+  visibility: hidden; transition: visibility 0s 0.5s;                         /* đợi thu xong mới ẩn */
+}
+.hnav.open .hn-menu { visibility: visible; transition: none; }
+.hn-menu .hn-i {
+  opacity: 0; transform: translateY(-8px) scale(0.55, 0.25); transform-origin: 50% 0;
+  transition: transform 0.22s cubic-bezier(0.5, 0, 0.75, 0) calc((3 - var(--o)) * 40ms),
+              opacity 0.14s calc((3 - var(--o)) * 40ms + 0.08s), color 0.18s, translate var(--button-move-duration) ease;
+}
+.hnav.open .hn-menu .hn-i {
+  opacity: 1; transform: none;
+  transition: transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1) calc(var(--o) * 55ms),
+              opacity 0.12s calc(var(--o) * 55ms), color 0.18s, translate var(--button-move-duration) ease;
+}
+
+/* màng goo: màu do CSS quyết định (viên nghỉ trắng, viên nổi bật xanh --g lấn vào cổ nối) */
+.ftg-layer { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ftg-fill { fill: #fff; transition: fill 0.2s; }
+.ftg-stop { stop-color: #fff; transition: stop-color 0.2s; }
+.ftg-fill.is-hi { fill: var(--g); }
+.ftg-stop.is-hi { stop-color: var(--g); }
+
+/* cụm trên nằm trên khối nền SÁNG (Impact / Culture & Trend / footer) → THEME ĐEN: viên đen, icon + chữ trắng;
+   rê / focus vẫn viên xanh --g, icon + chữ đen như trên nền tối */
+.wytop.is-light .ftg-fill { fill: #000; }
+.wytop.is-light .ftg-stop { stop-color: #000; }
+.wytop.is-light .ftg-fill.is-hi { fill: var(--g); }
+.wytop.is-light .ftg-stop.is-hi { stop-color: var(--g); }
+.wytop.is-light .hnav:not(.has-membrane) .hn-i { background: #000; }
+.wytop.is-light .hnav:not(.has-membrane) .hn-i.is-hi { background: var(--g); }
+.wytop.is-light .hn-i { color: #fff; }
+.wytop.is-light .hn-i.is-hi { color: #000; }
+.wytop.is-light .hn-i img:not(.hn-av) { filter: brightness(0) invert(1); }
+.wytop.is-light .hn-i.is-hi img:not(.hn-av) { filter: brightness(0); }
+.wytop.is-light .hn-i:focus-visible { outline-color: #000; }
+
+/* khối chữ trên-trái (logo Wy26) */
+.ht-head { position: absolute; z-index: 3; left: var(--edge); top: var(--edge); width: min(32vw, 460px); pointer-events: none; }
+/* logo = link về đầu trang (initPageTop). Layered Type có khoảng trống trong canvas; bù lại để nét logo thẳng mép trên/trái với nav.
+   Không đổi màu khi rê (chỉ con trỏ tay); bàn phím: viền xanh khi focus. */
+.ht-home {
+  --wy-logo-top-width: 172px;
+  --wy-logo-progress: 0;
+  --wy-logo-rest: calc(1 - var(--wy-logo-progress));
+  position: relative;
+  display: block;
+  width: calc(var(--wy-logo-top-width) * var(--wy-logo-rest) + var(--wy-dock-width, 0px) * var(--wy-logo-progress));
+  height: calc(var(--wy-logo-top-width) * 380 / 762 * var(--wy-logo-rest) + var(--wy-dock-height, 0px) * var(--wy-logo-progress));
+  border-radius: 12px;
+  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transform: translate(
+    calc(var(--edge) * -0.75 * var(--wy-logo-rest) + var(--wy-dock-x, 0px) * var(--wy-logo-progress)),
+    calc(var(--edge) * -1 * var(--wy-logo-rest) + var(--wy-dock-y, 0px) * var(--wy-logo-progress))
+  );
+}
+/* đang phóng vào ô logo footer (JS initTopBar): khung + canvas cố định ở cỡ ô, JS chỉ đổi transform (translate + scale, gốc góc
+   trên-trái) → canvas logo không phải vẽ lại mỗi khung cuộn. Inset canvas = giá trị lúc đã vào ô (progress 1) của .wy-hero-logo */
+.ht-home.is-dock-fixed { width: var(--wy-dock-width); height: var(--wy-dock-height); transform-origin: 0 0; will-change: transform; }
+.ht-home.is-dock-fixed .wy-hero-logo { inset: -30% -2% -8% -4%; }
+.ht-home:focus { outline: none; }
+.ht-home:focus-visible { outline: 2px solid #18e265; outline-offset: 2px; }
+/* Bù lề canvas Layered Type theo độ lớn của logo. */
+.wy-hero-logo {
+  position: absolute;
+  inset: calc(-30% * var(--wy-logo-progress)) calc(-2% * var(--wy-logo-progress))
+    calc(-8% * var(--wy-logo-progress)) calc(-4% * var(--wy-logo-progress));
+  display: block;
+  pointer-events: none;
+}
+/* [mobile-perf] ảnh logo dự phòng ẨN mặc định (ảnh lazy + display:none → trình duyệt KHÔNG tải). Chỉ hiện khi engine logo không chạy:
+   JS tắt (<noscript> ở <head>) hoặc sau 4s thẻ <wy-layered-type> vẫn chưa định nghĩa (script ngay sau ảnh, index.html → html.wy-lt-fail).
+   Trước đây ảnh hiện trong lúc chờ thẻ được định nghĩa → lần nào vào trang cũng tải ảnh này dù không dùng. */
+.wy-logo-fallback {
+  display: none;
+  position: absolute;
+  inset: calc(22% * var(--wy-logo-rest)) calc(12% * var(--wy-logo-rest));
+  width: calc(100% - 24% * var(--wy-logo-rest));
+  height: calc(100% - 44% * var(--wy-logo-rest));
+  object-fit: contain; pointer-events: none;
+}
+.wy-lt-fail .wy-logo-fallback { display: block; }
+.wy-hero-logo:defined + .wy-logo-fallback { display: none; }
+layered-type:not(:defined), wy-layered-type:not(:defined) { visibility: hidden; }
+
+/* chữ động "WeYoung" · "Winners" 2 bên cúp (thẻ <wy-layered-type>, preset assets/data/type-weyoung.json · type-winners.json). JS initHeroWords đặt vị trí + cỡ từng cụm
+   theo khung cúp: máy tính 2 bên cúp, tâm dọc = tâm cúp; điện thoại / màn dọc trên + dưới cúp. Trang trí: không bắt chuột, không hover */
+.ht-words { position: absolute; inset: 0; z-index: 2; margin: 0; pointer-events: none; }
+.ht-word { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ht-word wy-layered-type { display: block; width: 100%; height: 100%; }
+.ht-description {
+  position: absolute; z-index: 3; left: 50%; bottom: var(--above-bar); transform: translateX(-50%);
+  width: calc(100% / 3); max-width: 480px; margin: 0;
+  color: rgba(255, 255, 255, 0.8); text-align: center; text-wrap: balance; font-size: 16px; line-height: 1.25; font-weight: 400;
+}
+
+/* ---- [VIEW: SpiralRibbon] onepage: hero ghim lại (sticky) suốt quãng cuộn của section 2; dải card xoắn ốc vẽ trên 2 canvas trong hero:
+   .sr-cv--back (nửa dải phía sau, dưới cúp: cùng z-index với .ht-cv nhưng đứng trước trong DOM) · .sr-cv--front (nửa phía trước:
+   trên chữ WeYoung/Winners, dưới logo + nav). Section 2 chỉ là quãng cuộn, cao --sr-len màn (JS spiral-ribbon.js đặt theo scrollLen) ---- */
+.wy-onepage > .ht { position: sticky; top: var(--gap); z-index: 1; }
+.wy-s2 { height: calc(var(--sr-len, 3.2) * 100vh); height: calc(var(--sr-len, 3.2) * 100svh); }
+.wy-s2.is-error { height: 0; }                                               /* 3D lỗi: bỏ quãng cuộn trống */
+.sr-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.sr-cv--back { z-index: 1; }
+.sr-cv--front { z-index: 2; }
+
+/* ---- [VIEW: StoryIntro] section 3: quãng cuộn #wy-s3 (cao --st-len màn, JS story-intro.js đặt theo scrollLen); chữ (.st, trên canvas cúp)
+   + 2 quầng xanh (.st-bg, dưới cúp) nằm trong hero đang ghim. JS đặt vị trí bằng transform theo cuộn; chưa có JS thì ẩn ---- */
+.wy-s3 { height: calc(var(--st-len, 5) * 100vh); height: calc(var(--st-len, 5) * 100svh); }
+/* [VIEW: GooBridge] quãng cuộn nối section 3 → 4 (hero còn ghim) + canvas vòng gooey cố định phủ màn (JS chèn, đặt vị trí / cỡ / cắt khung).
+   z-index 45: trên nội dung 2 khối, dưới logo + nav (.wytop) và thanh dưới (.wybar). Không đặt display để [hidden] còn ẩn được */
+.wy-gb { height: calc(var(--gb-len, 1.6) * 100vh); height: calc(var(--gb-len, 1.6) * 100svh); }
+.gb-cv { position: fixed; z-index: 45; pointer-events: none; }
+/* quầng xanh: ô 200px tô radial-gradient (JS), kéo giãn + xoay + dời bằng transform → cuộn chỉ ghép lớp, không vẽ lại */
+.st-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; visibility: hidden; }
+.st-bg.is-ready { visibility: visible; }
+.st-g { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; opacity: 0; visibility: hidden; will-change: transform, opacity; }
+/* chữ: trên canvas cúp (z 3), không bắt chuột (rê cúp xuyên qua chữ) */
+.st { position: absolute; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; }
+.st.is-ready { visibility: visible; }
+/* dòng thương hiệu (khung 1): Cossette Bold 100 / 140%, IN HOA, trắng; dấu ✱ Wy26 ở giữa (Figma Union 88.88 × 82.12).
+   Nằm trong .ht-stage cùng canvas cúp (xem trên): trôi lên đè qua cúp với mix-blend-mode: difference — chỉ trộn với cúp (trên cúp inox
+   đảo thành tối), quầng xanh + nền nằm ngoài nhóm nên chỗ không có cúp chữ vẫn trắng nguyên, logo vẫn xanh */
+.st-brand {
+  position: absolute; z-index: 3; left: 50%; top: 0; margin: 0; display: flex; align-items: center; gap: 0.3em; mix-blend-mode: difference; pointer-events: none;
+  font-size: min(100px, 8.6vw); line-height: 1.4; font-weight: 700; letter-spacing: -0.005em; text-transform: uppercase;
+  color: #fff; white-space: nowrap; opacity: 0; visibility: hidden; will-change: transform, opacity, filter;
+}
+.st-mark { display: block; width: 0.8888em; height: 0.8212em; flex: none; }
+/* 2 cụm chữ (khung 2 · khung 3): tiêu đề Bold 60 / 130% / −2%, canh trái · mô tả Regular 16 / 145%, mờ 60% · khe 60
+   khung 2: mô tả 2 dòng, ngắt sau "đam mê," bằng <br> trong HTML (bề ngang theo dòng dài nhất) */
+.st-txt { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 60px; align-items: flex-start; color: #fff; visibility: hidden; will-change: transform; }
+.st-h { margin: 0; font-size: clamp(36px, 4.17vw, 60px); line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.st-p { margin: 0; font-size: 16px; line-height: 1.45; font-weight: 400; opacity: 0.6; }
+.st-txt--l .st-p { width: 328px; }
+
+/* trạng thái dựng / lỗi */
+.ht-msg { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; max-width: 80%; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.6; transition: opacity 0.4s; }
+.ht.is-ready .ht-msg:empty, .ht.is-ready .ht-msg { opacity: 0; }
+.ht.is-error .ht-msg { opacity: 0.8; text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* ---- [VIEW: BottomBar] thanh dưới CỐ ĐỊNH xuyên suốt trang: logo · Cuộn xuống · bản quyền ----
+   Màu #C2C2C2, cao tối đa 32px, chữ 12px. Chỉ phần có chức năng ("Cuộn xuống", "Chính sách bảo mật") bắt chuột + đổi xanh khi rê;
+   logo và dòng bản quyền là trang trí: không đổi màu, chuột xuyên xuống hero (vẫn rê được cúp).
+   Logo = icons/hero/brand.svg (246 × 39.66) tô bằng mask, cao 32 */
+.wybar {
+  position: fixed; z-index: 50; left: var(--edge); right: var(--edge); bottom: var(--edge);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px;
+  height: 32px; max-height: 32px; color: #c2c2c2; pointer-events: none;
+}
+.wybar a, .wybar button { pointer-events: auto; transition: color 0.2s linear, opacity 0.3s; }
+.wb-logo {
+  justify-self: start; display: block; width: 198.5px; height: 32px; background: currentColor;
+  -webkit-mask: url("../assets/icons/brand.svg") left center / contain no-repeat;
+          mask: url("../assets/icons/brand.svg") left center / contain no-repeat;
+}
+.wb-cue {
+  justify-self: center; margin: -10px -12px; padding: 10px 12px; border: 0; background: none;   /* vùng bấm rộng hơn chữ */
+  font: 400 12px/1 "Cossette", system-ui, sans-serif; color: inherit; white-space: nowrap; cursor: pointer;
+}
+.wb-copy { justify-self: end; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; line-height: 1; white-space: nowrap; }
+.wb-sep { flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+@media (hover: hover) { .wb-cue:hover, .wb-copy a:hover { color: var(--g); } }
+.wb-cue.is-press, .wb-copy a.is-press { color: var(--g); }
+.wybar :focus-visible { outline: 2px solid var(--g); outline-offset: 3px; border-radius: 2px; }
+/* "Cuộn xuống": người dùng vừa cuộn (JS .is-scrolled) hoặc đã tới cuối trang (.is-end) → tan đi, không bắt chuột, Tab bỏ qua
+   (visibility trễ = mờ hết mới ẩn hẳn); về hẳn đầu trang thì hiện lại */
+.wybar .wb-cue { transition: color 0.2s linear, opacity 0.25s linear, visibility 0s 0s; }
+.wybar.is-scrolled .wb-cue, .wybar.is-end .wb-cue { opacity: 0; visibility: hidden; pointer-events: none; transition: color 0.2s linear, opacity 0.25s linear, visibility 0s 0.25s; }
+/* thanh nằm trên khối nền SÁNG (Impact / Culture & Trend / footer — JS initBottomBar thêm .is-light) → THEME ĐEN: chữ + logo tối,
+   rê chuột thành đen gạch chân. Thanh hiện suốt trang cùng cụm trên */
+.wybar { transition: color 0.3s linear; }
+.wybar.is-light { color: #4d4d4d; }
+@media (hover: hover) { .wybar.is-light .wb-cue:hover, .wybar.is-light .wb-copy a:hover { color: #000; text-decoration: underline; text-underline-offset: 3px; } }
+.wybar.is-light .wb-cue.is-press, .wybar.is-light .wb-copy a.is-press { color: #000; text-decoration: underline; text-underline-offset: 3px; }
+.wybar.is-light :focus-visible { outline-color: #000; }
+
+/* ---- [VIEW: Main] ghép 4 khối từ weyoung-sections (CSS gốc trong wysections/, nạp TRƯỚC file này) ---- */
+.frame.ia { color: #000; }                                        /* khối nền sáng: chữ đen (nền chung của trang là chữ trắng) */
+/* lớp phủ ngay sau màn loading: trang mở bằng hero TỐI → phủ tối (bản gốc phủ ghi nhạt cho trang nền sáng, ở đây sẽ loé xám) */
+.wy-veil { background: rgba(8, 8, 8, 0.82); }
+/* Lenis tự cuộn mượt bằng JS → tắt cuộn mượt CSS (wy-base.css: html { scroll-behavior: smooth }) để 2 lớp mượt không chồng nhau */
+html.lenis { scroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* < 900px không đủ chỗ để "Cuộn xuống" đứng đúng giữa màn (logo 198 + bản quyền ~350px) → đứng giữa KHOẢNG TRỐNG giữa logo và bản quyền */
+@media (max-width: 900px) {
+  .wybar { grid-template-columns: auto 1fr auto; }
+}
+
+/* ---- [VIEW: Footer] Figma 6195:17652 / 6195:17722 ---- */
+.frame.ft--winners {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 30px var(--gut, 24px);
+  container-type: inline-size;
+  height: auto;
+  min-height: calc(100svh - 2 * var(--gap));
+  padding: 20px 20px 18px;
+  border-radius: 32px;
+  color: #fff;
+  text-align: left;
+  /* lớp trên: chấm bi trắng 7px y như các khối tối khác (.frame--dark: hero, section 2–3) — trước đây gradient ghi đè mất lớp chấm.
+     lớp dưới: dải gradient đen → xanh của Figma */
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.3px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #000 34.187%, #08140d 49.961%, #142e1e 63.287%,
+      #26593b 80.37%, #348555 93.588%, #24af5d 102.61%, #1ae56c 109.69%);
+}
+.ft--winners::before, .ft--winners::after { content: none; }
+.ft-trophy, .ft-light { position: absolute; pointer-events: none; }
+.ft-trophy {
+  top: calc(39.78cqw + var(--ft3-dy, 0) * 1cqw);
+  left: calc(54.17% + 44px + var(--ft3-dx, 0) * 1cqw);
+  width: calc(31.7032cqw * var(--ft3-sc, 1));
+  max-width: none;
+  aspect-ratio: 441.308 / 1096.834;
+  transform: translate(-50%, -50%) rotate(39.65deg);
+}
+/* cúp 3D (footer-trophy.js): khung vuông cùng TÂM với ảnh cũ, cạnh = cao ảnh cũ × --ft-pad; độ nghiêng xoay trong 3D (FOOTER_TROPHY_PRESET.tilt).
+   --ft3-dx / --ft3-dy (cqw) / --ft3-sc: vị trí / tỷ lệ theo FOOTER_TROPHY_PRESET (footer-trophy.js gán lên footer, ảnh dự phòng dời theo) */
+.ft--winners { touch-action: pan-y; }
+.ft-trophy3d {
+  --ft-tw: 31.7032cqw; --ft-pad: 1.18; --ft-top: 39.78cqw; --ft-left: calc(54.17% + 44px);
+  position: absolute; top: calc(var(--ft-top) + var(--ft3-dy, 0) * 1cqw); left: calc(var(--ft-left) + var(--ft3-dx, 0) * 1cqw);
+  width: calc(var(--ft-tw) * var(--ft3-sc, 1) * 1096.834 / 441.308 * var(--ft-pad)); aspect-ratio: 1;
+  transform: translate(-50%, -50%); pointer-events: none;
+  opacity: 0; transition: opacity .6s ease;
+}
+.ft-trophy3d canvas { display: block; width: 100%; height: 100%; }
+.ft--winners.is-3d .ft-trophy3d { opacity: 1; }
+.ft-trophy { transition: opacity .6s ease; }
+.ft--winners.is-3d .ft-trophy { opacity: 0; }
+.ft--winners.is-trophy-hover { cursor: grab; }
+.ft--winners:has(.ft-trophy3d.is-drag) { cursor: grabbing; user-select: none; }
+.ft-light { bottom: -275px; left: 50%; width: max-content; translate: -50% 0; }
+.ft-light img, .ft-brand img { display: block; }
+
+.ft-content {
+  position: relative;
+  grid-column: span 5;
+  min-width: 0;
+  container-type: inline-size;
+}
+.ft-logo-slot { aspect-ratio: 566 / 288.425; }
+.ft-title {
+  margin: 0;
+  color: var(--g);
+  font-size: 7.9505cqw; /* 45px với logo 566px */
+  font-weight: 700;
+  line-height: 1.0522;
+  letter-spacing: -0.03em;
+}
+.ft-title span { display: block; }
+.ft-title .ft-title-indent { padding-inline-start: 11.2827cqw; }
+.ft-intro {
+  width: 58.4806cqw;
+  margin-top: 7.46cqw;
+  font-size: 2.4735cqw;
+  line-height: 1.35;
+}
+.ft-intro p {
+  position: relative;
+  margin: 0 0 3.5336cqw;
+  text-indent: 11.48cqw;
+  color: rgb(255 255 255 / 80%);
+}
+.ft-intro p::before {
+  content: "";
+  position: absolute;
+  top: 1.233cqw;
+  left: 1px;
+  width: 1.0601cqw;
+  aspect-ratio: 1;
+  background: url("../assets/footer/intro-dot.svg") center / contain no-repeat;
+}
+
+.ft--winners .ft-vote {
+  --ftg: #fff;
+  --ftv-dur: var(--button-move-duration);
+  --ftv-ease: ease;
+  --ft-button-size: 8.8339cqw;
+  --ft-icon-size: 3.5336cqw;
+  --ft-icon-inset: 1.2765cqw;
+  --ft-label-inset: 9.0954cqw;
+  --ft-pill-shift: 9.7173cqw;
+  --ft-pill-shrink: 5.3004cqw;
+  --ft-label-shift: 4.5936cqw;
+  width: 33.3922cqw;
+  height: var(--ft-button-size);
+  border-radius: calc(var(--ft-button-size) / 2);
+  font-size: inherit;
+  line-height: 1.16;
+}
+.ft--winners .ft-vote.is-on,
+.ft--winners .ft-vote:not(.has-membrane):focus-visible { --ftg: var(--g); color: #000; }
+@media (hover: hover) {
+  .ft--winners .ft-vote:not(.has-membrane):hover { --ftg: var(--g); }
+}
+.ft--winners .ft-vote:not(.has-membrane).is-press { --ftg: var(--g); }
+.ft--winners .ft-vote .ftg-layer { clip-path: inset(-100% -100% -100% 0); }
+.ft--winners .ft-vote .ftg-fill { fill: var(--ftg); }
+.ft--winners .ft-vote .ftg-stop { stop-color: var(--ftg); }
+.ft--winners .ftv-p {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.ft--winners .ftv-c {
+  left: var(--ft-icon-inset);
+  width: var(--ft-button-size);
+  height: 100%;
+  transition: left var(--ftv-dur) var(--ftv-ease);
+}
+.ft--winners .ftv-ic {
+  width: var(--ft-icon-size);
+  height: var(--ft-icon-size);
+  mask: url("../assets/footer/arrow.svg") center / contain no-repeat;
+}
+.ft--winners .ftv-t {
+  top: 0;
+  left: var(--ft-label-inset);
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.ft--winners .ft-vote.is-on .ftv-c { left: 0; translate: none; }
+.ft--winners .ft-vote.is-on .ftv-p {
+  translate: var(--ft-pill-shift) 0;
+  width: calc(100% - var(--ft-pill-shrink));
+}
+.ft--winners .ft-vote.is-on .ftv-t { translate: var(--ft-label-shift) 0; }
+
+.ft-meta {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-areas: ". socials" "brand legal";
+  grid-template-columns: 1fr auto;
+  row-gap: 22px;
+  align-items: end;
+}
+.ft--winners .ft-soc { grid-area: socials; justify-self: end; margin: 0; }
+.ft--winners .fts-i { width: 50px; height: 50px; background: var(--g); }
+.ft--winners .ft-soc.has-membrane .fts-i { background: transparent; }
+.ft--winners .fts-ic { width: 24px; height: 24px; }   /* icon MXH: assets/footer/*.svg (wy-footer.css .fts-ic--*) */
+.ft--winners .fts-gn { width: 10px; height: 50px; margin: 0 -3px; }
+.ft--winners .ft-soc .ftg-fill:not(.is-hi) { fill: var(--g); }
+.ft--winners .ft-soc .ftg-stop:not(.is-hi) { stop-color: var(--g); }
+
+.ft-brand { grid-area: brand; position: absolute; bottom: 0; }
+.ft-legal {
+  grid-area: legal;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.ft-legal span, .ft-legal a { text-box: trim-both cap alphabetic; }
+@media (hover: hover) { .ft-legal a:hover { text-decoration: underline; text-underline-offset: 2px; } }
+.ft-legal a.is-press { text-decoration: underline; text-underline-offset: 2px; }
+.ft--winners :focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+.wybar.is-over-footer { visibility: hidden; }
+
+/* footer máy tính màn ≥ 1920: mô tả cố định 16px, nút "Danh sách winner" cố định cao 50px (= cỡ ở màn 1440) thay vì phóng theo
+   bề ngang cột (lúc trước 1920 ra mô tả ~19px · nút 68px). Bề ngang / thụt đầu dòng / chấm của mô tả tính lại theo 16px (giữ tỉ lệ 1440) */
+@media (min-width: 1920px) {
+  .ft-intro { width: 378.3px; margin-top: 40px; font-size: 16px; }              /* khe tiêu đề ↔ mô tả 40px (lúc trước 7.46cqw ≈ 57px ở 1920) */
+  .ft-intro p { margin-bottom: 22.86px; text-indent: 74.26px; }
+  .ft-intro p::before { top: 7.98px; width: 6.86px; }
+  .ft--winners .ft-vote {
+    --ft-button-size: 50px;
+    --ft-icon-size: 20px;
+    --ft-icon-inset: 7.22px;
+    --ft-label-inset: 51.48px;
+    --ft-pill-shift: 55px;
+    --ft-pill-shrink: 30px;
+    --ft-label-shift: 26px;
+    width: 189px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .frame.ft--winners {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    min-height: max(696px, calc(100svh - 2 * var(--gap)));
+    padding: 18px;
+  }
+  .ft-trophy {
+    top: calc(327px + 100cqw * 288.425 / 566 + var(--ft3-dy, 0) * 1cqw);
+    left: calc(62.5% + 30.27px + var(--ft3-dx, 0) * 1cqw);
+    width: calc(63.65cqw * var(--ft3-sc, 1));
+    transform: translate(-50%, -50%) rotate(22.64deg);
+  }
+  .ft-trophy3d { --ft-tw: 63.65cqw; --ft-top: calc(327px + 100cqw * 288.425 / 566); --ft-left: calc(62.5% + 30.27px); }
+  .ft-light { bottom: -284px; }
+  .ft-content { grid-column: 1; }
+  .ft-title { font-size: 24px; line-height: 26px; }
+  .ft-title .ft-title-indent { padding-inline-start: 33.31px; }
+  .ft-intro { width: min(100%, 191.254px); margin: 20px 0 0 2px; font-size: 12px; }
+  .ft-intro p { margin-bottom: 16px; text-indent: 26px; }
+  .ft-intro p::before {
+    top: 5px;
+    left: 0;
+    width: 6px;
+    background-image: url("../assets/footer/intro-dot-mobile.svg");
+  }
+  .ft--winners .ft-vote {
+    --ft-button-size: 50px;
+    --ft-icon-size: 20.149px;
+    --ft-icon-inset: 7.46px;
+    --ft-label-inset: 51.87px;
+    --ft-pill-shift: 55px;
+    --ft-pill-shrink: 30px;
+    --ft-label-shift: 26px;
+    width: 191.254px;
+    font-size: 14.104px;
+  }
+  .ft--winners .ftv-ic { mask-image: url("../assets/footer/arrow-mobile.svg"); }
+  .ft-meta {
+    grid-template-areas: "socials" "brand" "legal";
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+  }
+  .ft--winners .ft-soc { justify-self: start; margin-bottom: 4px; }
+  .ft-brand { position: static; }
+}
+
+/* ---- [VIEW: ImpactAwards · CultureTrendAwards] khối hạng mục + thẻ đề cử — Figma 6817:20086 (thẻ, máy tính + điện thoại) · 6784:19974 (nút) ----
+   Ghi đè css/wy-awards.css (không sửa file gốc).
+   • Cụm tiêu đề hạng mục căn giữa (rộng 600): h3 + mô tả + nút trắng "Xem toàn bộ đề cử" (.ia-btn; rê / giữ → xanh --g).
+   • Lưới: thẻ rộng 280 cách nhau 40, tối đa 3 thẻ / hàng, luôn căn giữa (hàng thiếu nằm giữa). Điện thoại: 2 thẻ / hàng (giãn theo màn, cách 16).
+   • Thẻ: ảnh vuông bo 24 (điện thoại 20) + viền trong đen 10% · rê ảnh → ảnh phóng to · bấm ảnh = bấm nút ↗ (data-wy-open).
+     Hàng nút đè đáy ảnh (cách mép 8, điện thoại 6): viên số phiếu (co giãn) + cổ goo + nút ↗ tròn 40 (điện thoại 32), nền TRẮNG.
+     JS nominee-list.js nối 2 nút bằng màng goo (.has-membrane) có viền đen 10% chạy theo cả cổ nối; rê / Tab nút ↗ → xanh --g, viên số phiếu
+     dạt trái 5px. Rê viên số phiếu: không đổi gì. Không JS: mỗi nút tự có nền trắng + viền, cổ goo bằng ảnh.
+   • Dưới ảnh: tên 20 / 1.35 đậm (điện thoại 16) · mô tả 14 / 1.35 đen 60%, tối đa 2 dòng. */
+.ia-ch { justify-content: center; align-items: center; }
+.ia-ct { width: 600px; text-align: center; }
+/* nút "Xem toàn bộ đề cử" = CÙNG COMPONENT nút "Danh sách winner" ở footer (a.ft-vote > .ftv-p viên · .ftv-c tròn chứa mũi tên · .ftv-t chữ;
+   JS initFooter trong wy-sections.js tự gắn cho mọi .ft-vote): nghỉ = viên trắng; rê / Tab / giữ (.is-on) → mũi tên tách thành nút tròn bên trái,
+   viên chữ dạt phải + thu ngắn, nối cổ goo, cả cụm chuyển xanh --g. Kích thước theo Figma 6784:19974 (192.44 × 49.85, mũi tên 20, chữ cách trái 51.72).
+   Giữ class .ia-btn để chữ mờ → rõ cùng mô tả hạng mục (initGooeyText); .ia-cat .ia-ct .ia-btn.ft-vote (0,4,0) thắng kiểu .ia-btn cũ của wy-awards.css. */
+.ia-cat .ia-ct .ia-btn.ft-vote {
+  --ftg: #fff;
+  --ftv-dur: var(--button-move-duration);
+  --ftv-ease: ease;
+  --ft-button-size: 49.85px;
+  --ft-icon-size: 20px;
+  --ft-icon-inset: 7.46px;
+  --ft-label-inset: 51.72px;
+  --ft-pill-shift: 55px;
+  --ft-pill-shrink: 30px;
+  --ft-label-shift: 26px;
+  align-self: center; display: block; width: 192.44px; height: var(--ft-button-size); margin-top: 8px; padding: 0;
+  border-radius: calc(var(--ft-button-size) / 2); background: none; color: #000;
+  font: 700 14px/16.325px "Cossette", system-ui, sans-serif; text-align: left; text-decoration: none; white-space: nowrap;
+  transition: color 0.2s; -webkit-tap-highlight-color: transparent;
+}
+.ia-cat .ia-ct .ia-btn.ft-vote.is-on,
+.ia-cat .ia-ct .ia-btn.ft-vote:not(.has-membrane):focus-visible { --ftg: var(--g); color: #000; }
+@media (hover: hover) { .ia-cat .ia-ct .ia-btn.ft-vote:not(.has-membrane):hover { --ftg: var(--g); } }
+.ia-cat .ia-ct .ia-btn.ft-vote:not(.has-membrane).is-press { --ftg: var(--g); }
+.ia-ct .ft-vote .ftg-fill { fill: var(--ftg); }        /* màng goo tô theo --ftg (thắng .ftg-fill trắng chung ở đầu file) */
+.ia-ct .ft-vote .ftg-stop { stop-color: var(--ftg); }
+.ia-ct .ft-vote .ftv-p { width: 100%; height: 100%; border-radius: inherit; }
+.ia-ct .ft-vote .ftv-c { left: var(--ft-icon-inset); width: var(--ft-button-size); height: 100%; transition: left var(--ftv-dur) var(--ftv-ease); }
+.ia-ct .ft-vote .ftv-ic {
+  width: var(--ft-icon-size); height: var(--ft-icon-size);
+  -webkit-mask: url("../assets/nominee/ic-arrow-20.svg") center / contain no-repeat;
+          mask: url("../assets/nominee/ic-arrow-20.svg") center / contain no-repeat;
+}
+.ia-ct .ft-vote .ftv-t { top: 0; left: var(--ft-label-inset); display: flex; align-items: center; height: 100%; }
+.ia-ct .ft-vote.is-on .ftv-c { left: 0; translate: none; }
+.ia-ct .ft-vote.is-on .ftv-p { translate: var(--ft-pill-shift) 0; width: calc(100% - var(--ft-pill-shrink)); }
+.ia-ct .ft-vote.is-on .ftv-t { translate: var(--ft-label-shift) 0; }
+.ia-ct .ft-vote:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+
+.ia-grid {
+  --ni-w: 280px; --ni-gap: 40px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ni-gap);
+  width: 100%; max-width: calc(3 * var(--ni-w) + 2 * var(--ni-gap)); margin: 0 auto;
+}
+.ni { flex: 0 0 var(--ni-w); width: var(--ni-w); min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.ni-th { position: relative; flex: none; width: 100%; min-height: 0; aspect-ratio: 1; }
+.ni-th::before { content: none; }
+.ni-ph {
+  position: absolute; inset: 0; display: block; border-radius: 24px; overflow: hidden; background: #e6e6e6; isolation: isolate; cursor: pointer;
+}
+.ni-ph::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: inherit; pointer-events: none; }   /* viền trong (đè lên ảnh như Figma) */
+.ni-ph .ni-av {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+  transform: none; border: 0; border-radius: 0; background: none;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) { .ni-th:hover .ni-av { transform: scale(1.15); } }   /* rê cả khung ảnh (kể cả lúc chuột đi qua hàng nút) */
+.ni-act {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: flex-end; width: auto; padding: 8px;
+}
+/* .frame.ia … (0,5,0) để thắng hover xanh cũ của wy-awards.css (.ni-vote:not(.is-voted):not(:disabled):hover = 0,4,0) */
+.frame.ia .ni-act .ni-vote,
+.frame.ia .ni-act .ni-vote:hover,
+.frame.ia .ni-act .ni-vote:focus-visible {
+  position: relative; z-index: 1; flex: 1 1 0; min-width: 0; width: auto; height: 40px; margin: 0 -1.92px 0 0; padding: 0 16px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 4px;
+  border: 0; border-radius: 69px; background: #fff;
+  font: 700 14px/1.55 "Cossette", system-ui, sans-serif; color: rgba(0, 0, 0, 0.8);
+  cursor: pointer; transition: translate var(--button-move-duration) ease;
+}
+.frame.ia .ni-act .ni-vote img { display: block; flex: none; width: 16px; height: 14px; filter: none; }
+.frame.ia .ni-act .ni-vote .ni-vc { padding: 0; color: inherit; white-space: nowrap; }
+.frame.ia .ni-act .ni-vote.is-voted { cursor: default; }
+.frame.ia .ni-act .ni-vote.is-voted > * { opacity: 0.4; }
+.ni-gn { position: relative; z-index: 1; flex: none; align-self: stretch; width: 6.4px; margin-right: -1.92px; }
+.ni-gn img { display: block; width: 100%; height: 100%; }
+.ni-go {
+  position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center;
+  height: 40px; margin: 0; padding: 0 13px; border: 0; border-radius: 57px; background: #fff; cursor: pointer;
+  transition: background-color 0.2s, translate var(--button-move-duration) ease; -webkit-tap-highlight-color: transparent;
+}
+.ni-go img { display: block; width: 14px; height: 14px; }
+.ni-act button:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+.frame.ia .ni-act:not(.has-membrane) :is(.ni-vote, .ni-go) { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }   /* không JS: viền từng nút */
+.ni-act:not(.has-membrane) .ni-go:is(:hover, .is-press, :focus-visible) { background: var(--g); }   /* không JS */
+.frame.ia .ni-act.has-membrane .ni-vote, .ni-act.has-membrane .ni-go { background: transparent; }
+/* có màng goo: 2 nút cách nhau 6px như cụm nav (#hnav) → cổ nối mảnh, dài (JS: cổ dày 22.5% chiều cao nút = 9px ở nút 40) */
+.frame.ia .ni-act.has-membrane .ni-vote { margin-right: 0; }
+.ni-act.has-membrane .ni-gn { visibility: hidden; width: 6px; margin-right: 0; }
+.ni-tx { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.ni-nm { font-size: 20px; line-height: 1.35; }
+.ni-ds { line-height: 1.35; }
+
+@media (max-width: 760px) {
+  .ia-cat .ia-ct .ia-btn.ft-vote { margin-top: 4px; }
+  .ia-grid { --ni-w: calc((100% - var(--ni-gap)) / 2); --ni-gap: 16px; row-gap: 24px; max-width: none; }
+  .ni { gap: 10px; }
+  .ni-ph { border-radius: 20px; }
+  .ni-act { padding: 6px; }
+  .frame.ia .ni-act .ni-vote,
+  .frame.ia .ni-act .ni-vote:hover,
+  .frame.ia .ni-act .ni-vote:focus-visible { height: 32px; margin-right: -1.536px; padding: 0 12.8px; gap: 3.2px; border-radius: 55.2px; font-size: 12px; }
+  .frame.ia .ni-act .ni-vote img { width: 12.8px; height: 11.2px; }
+  .ni-gn { width: 5.12px; margin-right: -1.536px; }
+  .ni-go { height: 32px; padding: 0 10.4px; border-radius: 45.6px; }
+  .ni-go img { width: 11.2px; height: 11.2px; }
+  .ni-tx { gap: 6px; }
+  .ni-nm { font-size: 16px; }
+}
+
+/* ---- [VIEW: CategoryFilter] thanh chọn hạng mục cố định đáy màn (Figma 4073:10559 mặc định · 4073:10562 mở) — JS nominee-list.js ----
+   Viên đen 314 × 50 canh giữa và cách đáy màn hình 20px khi ghim trong danh sách.
+   Chỉ hiện trong vùng danh sách đề cử (.is-on, trượt lên). Bảng danh sách bung LÊN TRÊN viên (neo đáy, có nảy), nối viên bằng cổ goo
+   (ảnh Figma 43 × 10); cao tối đa 410 (Figma), dài hơn thì cuộn trong bảng + thanh cuộn mảnh tự vẽ (.cf-bar).
+   [mobile-perf] VIÊN DÍNH (sticky), KHÔNG fixed + JS: .cf đứng NGAY SAU khối đề cử cuối trong <main> (nominee-list.js tự dời nếu HTML đặt chỗ khác).
+   Trong 2 khối đề cử: dính cách đáy màn --cf-b; tới cuối khối: dừng cách đáy khối --cf-end rồi cuộn đi cùng trang — trình duyệt tự làm trên
+   luồng cuộn. (Bản cũ fixed, JS đổi bottom mỗi khung → điện thoại cuộn trên compositor, viên trễ 1 khung so với trang → giật lên giật xuống.)
+   Không chiếm chỗ: margin-top = −(--gap + cao viên 50px) gộp với margin-bottom --gap của khối trên → −50 + cao 50 = 0, khe đen tới footer giữ --gap.
+   Dính theo hộp layout (đáy hộp = đáy khối), còn hình viên được đẩy lên --cf-end bằng translate → lúc dính bottom = --cf-b − --cf-end. */
+.cf {
+  --cf-b: 20px;      /* viên cách đáy màn khi dính */
+  --cf-end: 16px;    /* tới cuối khối đề cử: viên dừng cách đáy khối (JS nominee-list.js dùng cùng số: END) */
+  position: sticky; z-index: 51; bottom: calc(var(--cf-b) - var(--cf-end));
+  width: min(314px, calc(100% - 2 * var(--edge)));
+  margin: calc(-1 * var(--gap) - 50px) auto 0;
+  translate: 0 calc(-1 * var(--cf-end));
+  pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(24px);
+  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.5, 0, 0.75, 0), visibility 0s 0.35s;
+}
+.cf[hidden] { display: none; }
+.cf.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s, transform 0.55s var(--ease-pop), visibility 0s; }
+.cf-btn {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 50px; margin: 0; padding: 0 20px; border: 0; border-radius: 54px;
+  background: #000; color: #fff; font: 700 14px/17.5px "Cossette", system-ui, sans-serif; text-align: left;
+  cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s, color 0.2s;
+}
+.cf-ic { display: block; flex: none; width: 20px; height: 20px; transition: filter 0.2s; }
+.cf-lbl { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-car { display: block; flex: none; width: 18px; height: 18px; margin-right: -8px; rotate: 180deg; transition: rotate 0.4s var(--ease-pop), filter 0.2s; }
+.cf.open .cf-car { rotate: 0deg; }                                             /* đóng ▲ · mở ▼ (Figma) */
+@media (hover: hover) {
+  .cf-btn:hover { background: var(--g); color: #000; }
+  .cf-btn:hover img { filter: brightness(0); }
+}
+.cf-btn.is-press { background: var(--g); color: #000; }
+.cf-btn.is-press img { filter: brightness(0); }
+.cf-btn:focus-visible { background: var(--g); color: #000; outline: 2px solid #000; outline-offset: 3px; }
+.cf-btn:focus-visible img { filter: brightness(0); }
+.cf-pop {
+  position: absolute; left: 0; right: 0; bottom: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  visibility: hidden; transition: visibility 0s 0.4s;                         /* đợi thu xong mới ẩn (Tab bỏ qua) */
+}
+.cf.open .cf-pop { visibility: visible; transition: none; }
+.cf-panel {
+  position: relative; width: 100%; display: flex; flex-direction: column;
+  max-height: min(410px, calc(100vh - var(--cf-b) - 160px));                  /* chừa viên + cổ (60) + cụm trên (100) */
+  max-height: min(410px, calc(100svh - var(--cf-b) - 160px));
+  background: #000; border-radius: 20px; overflow: hidden; pointer-events: auto;
+  transform-origin: 50% 100%; opacity: 0; transform: translateY(16px) scale(0.6, 0.25);
+  transition: transform 0.26s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.16s 0.1s;
+}
+.cf.open .cf-panel { opacity: 1; transform: none; transition: transform 0.55s cubic-bezier(0.3, 1.25, 0.5, 1) 0.04s, opacity 0.12s 0.04s; }
+/* cổ goo = hình ảnh Figma gooey-ngang.svg làm mặt nạ → tô màu bằng CSS: nghỉ đen; rê / Tab viên → gradient đen (bảng) → xanh (viên),
+   màu xanh lấn vào cổ nối như nav pill / nút MXH (lớp ::after hiện dần) */
+.cf-neck {
+  position: relative; display: block; flex: none; width: 43px; height: 10px; background: #000;
+  -webkit-mask: url("../assets/nominee/gooey-ngang.svg") center / 43px 10px no-repeat;
+          mask: url("../assets/nominee/gooey-ngang.svg") center / 43px 10px no-repeat;
+  transform-origin: 50% 100%; transform: scaleY(0); transition: transform 0.16s cubic-bezier(0.5, 0, 0.75, 0) 0.1s;
+}
+.cf-neck::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#000, var(--g) 75%); opacity: 0; transition: opacity 0.2s; }
+.cf.open .cf-neck { transform: none; transition: transform 0.24s var(--ease-pop); }
+@media (hover: hover) { .cf:has(.cf-btn:hover) .cf-neck::after { opacity: 1; } }
+.cf:has(.cf-btn:focus-visible, .cf-btn.is-press) .cf-neck::after { opacity: 1; }
+.cf-list {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 20px;
+  min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+}
+.cf-list::-webkit-scrollbar { display: none; }
+.cf-gh { margin: 0; font: 700 14px/17.5px "Cossette", system-ui, sans-serif; color: rgba(255, 255, 255, 0.4); white-space: nowrap; }
+.cf-ul { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+.cf-ul > li { max-width: 100%; }
+.cf-it {
+  display: block; max-width: 100%; padding: 8px 16px; border-radius: 66px; overflow: hidden; text-overflow: ellipsis;
+  font: 700 12px/17.5px "Cossette", system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); white-space: nowrap; text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+@media (hover: hover) { a.cf-it:hover { color: #fff; background: rgba(255, 255, 255, 0.1); } }
+a.cf-it.is-press { color: #fff; background: rgba(255, 255, 255, 0.1); }
+a.cf-it:focus-visible { outline: 2px solid var(--g); outline-offset: -2px; color: #fff; }
+.cf .cf-it.is-on { background: var(--g); color: #000; }                     /* hạng mục đang xem */
+.cf-it.is-soon { color: rgba(255, 255, 255, 0.8); cursor: default; }
+.cf-gh, .cf-ul > li { opacity: 0; transform: translateY(6px); transition: opacity 0.1s, transform 0.1s; }
+.cf.open .cf-gh, .cf.open .cf-ul > li {
+  opacity: 1; transform: none;
+  transition: opacity 0.25s calc(0.1s + var(--i, 0) * 22ms), transform 0.45s var(--ease-pop) calc(0.1s + var(--i, 0) * 22ms);
+}
+.cf-bar { position: absolute; top: 20px; bottom: 20px; right: 8px; display: none; width: 5px; border-radius: 71px; background: rgba(255, 255, 255, 0.1); pointer-events: none; }
+.cf.has-bar .cf-bar { display: block; }
+.cf-thumb { display: block; width: 5px; height: 55px; border-radius: 71px; background: rgba(255, 255, 255, 0.2); }
+
+/* ---- [VIEW: NomineeDetail] popup chi tiết đề cử (Figma 6115:21857 máy tính · 6115:22134 điện thoại) — JS nominee-detail.js ----
+   dialog.nd (showModal → nằm trên cùng, tự khoá Tab trong popup) phủ kín màn: lớp phủ đen 60% + hộp trắng .nd-box bo 48.
+   Máy tính: hộp rộng đúng 10 cột của lưới 12 cột (lề 24, khe 24 như Figma), cao = màn − 100px trên − 100px dưới.
+   Các số chỉnh được là biến --nd-* (mặc định ở đây; nominee-detail.js ghi đè inline theo DETAIL_PRESET).
+   Trong hộp: canvas .nd-cv (ảnh thể lỏng WebGL, đứng yên theo hộp) nằm DƯỚI vùng cuộn .nd-scroll (nền trong suốt, cụm trên sticky cũng không nền;
+   chữ cuộn tới đáy cụm trên thì mờ dần biến mất bằng mask).
+   .nd-media chỉ giữ chỗ: ảnh tĩnh có mặt nạ blob (khi không có WebGL); có WebGL (.is-gl) thì ẩn, canvas vẽ thay. .nd-tail: JS đặt cao để chữ
+   cuộn hết khỏi màn (lúc đó 2 giọt ảnh hợp lại). Điện thoại: trang trắng phủ kín, cụm trên 2 hàng (nút · tiêu đề). */
+.nd {
+  /* thông số (DETAIL_PRESET): cột · cách trên/dưới · cao tối thiểu · bo · lớp phủ · ảnh · khe ảnh↔chữ · cỡ chữ · cột chữ · nhịp mở/đóng */
+  --nd-cols: 10; --nd-vy: 100px; --nd-minh: 420px; --nd-rad: 48px; --nd-dim: 0.6;
+  --nd-imkd: 1; --nd-imkm: 1; --nd-gap: 20px;
+  --nd-named: 50px; --nd-namek: 0.04325; --nd-namem: 24px; --nd-leadd: 16px; --nd-leadk: 0.01384; --nd-leadm: 14px; --nd-namew: 60px; --nd-namea: 26.07px; --nd-nameb: 0.02071; --nd-leadw: 16px; --nd-leada: 16px; --nd-leadb: 0; --nd-tcols: 6; --nd-bodyd: 18px; --nd-bodym: 18px; --nd-textw: 800px;
+  --nd-in: 0.7s; --nd-out: 0.3s; --nd-rise: 16px; --nd-s0: 0.97;
+  --nd-gut: var(--gut, 24px);
+  position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; overflow: hidden; color: #000;
+  font-family: "Cossette", system-ui, sans-serif;
+}
+.nd[open] { display: grid; place-items: center; }
+.nd::backdrop { background: transparent; }
+html.nd-lock { overflow: hidden; scrollbar-gutter: stable; }                    /* khoá cuộn trang nền, giữ chỗ thanh cuộn (không xô lệch) */
+.nd-ov { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--nd-dim)); opacity: 0; transition: opacity var(--nd-out); }
+.nd.is-in .nd-ov { opacity: 1; transition-duration: max(0.2s, var(--nd-in) * 0.45); }
+/* bề ngang = N cột của lưới 12 cột (lề --edge, khe --nd-gut) · cao = màn − 2 × --nd-vy (màn thấp: giữ --nd-minh, vẫn chừa lề) */
+.nd-box {
+  position: relative;
+  width: min(100% - 2 * var(--edge), (100% - 2 * var(--edge) - 11 * var(--nd-gut)) / 12 * var(--nd-cols) + (var(--nd-cols) - 1) * var(--nd-gut));
+  height: max(100% - 2 * var(--nd-vy), min(var(--nd-minh), 100% - 2 * var(--edge)));
+  background: #fff; border-radius: var(--nd-rad); overflow: hidden; isolation: isolate;
+  container-type: size;                                                          /* ảnh đo theo cỡ hộp (cqw / cqh) */
+  opacity: 0; transform: translateY(var(--nd-rise)) scale(var(--nd-s0));
+  transition: opacity calc(var(--nd-out) * 0.75), transform var(--nd-out) cubic-bezier(0.4, 0, 1, 1);
+}
+/* mở: trôi lên êm, không nảy (ảnh bên trong tự tụ lại như chất lỏng — nominee-detail.js) */
+.nd.is-in .nd-box { opacity: 1; transform: none; transition: opacity calc(var(--nd-in) * 0.5), transform var(--nd-in) cubic-bezier(0.22, 1, 0.36, 1); }
+.nd-cv { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; }
+.nd:not(.is-gl) .nd-cv { visibility: hidden; }
+.nd-scroll {
+  position: absolute; inset: 0; z-index: 2; padding: 0 24px 24px;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; outline: 0;
+}
+.nd-scroll::-webkit-scrollbar { display: none; }
+/* cụm trên dính: 3 cột (nút trái · tiêu đề giữa · ✕ phải), KHÔNG nền (ảnh thể lỏng phía sau vẫn thấy); đáy cụm = mép trên ảnh (khoảng 20 theo Figma) */
+.nd-top {
+  position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "act cat end";
+  align-items: start; column-gap: 32px; margin: 0 -24px; padding: 24px 24px 20px;
+}
+/* chữ / ảnh tĩnh cuộn lên chạm đáy cụm trên thì mờ dần trong 24px rồi biến mất (JS đặt --nd-cut = đáy cụm trên trong toạ độ phần tử) */
+.nd-media, .nd-txt {
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--nd-cut, -99px), #000 calc(var(--nd-cut, -99px) + 24px));
+  mask-image: linear-gradient(to bottom, transparent var(--nd-cut, -99px), #000 calc(var(--nd-cut, -99px) + 24px));
+}
+.nd-act { grid-area: act; position: relative; display: flex; align-items: center; justify-self: start; }
+.nd-vote {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 50px; margin: 0 -2.4px 0 0; padding: 0 20px;
+  border: 0; border-radius: 71px; background: #ededed; color: rgba(0, 0, 0, 0.8); font: 700 14px/1.55 "Cossette", system-ui, sans-serif;
+  cursor: pointer; transition: translate var(--button-move-duration) ease; -webkit-tap-highlight-color: transparent;
+}
+.nd-vote img { display: block; flex: none; width: 16px; height: 14px; }
+.nd-vc { white-space: nowrap; }
+.nd-vote.is-voted { cursor: default; }
+.nd-vote.is-voted > * { opacity: 0.4; }
+.nd-gn { position: relative; z-index: 1; flex: none; width: 8px; height: 50px; margin-right: -2.4px; }
+.nd-gn img { display: block; width: 8px; height: 50px; }
+.nd-share, .nd-x {
+  position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center;
+  width: 50px; height: 50px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #ededed; cursor: pointer;
+  transition: background-color 0.2s, translate var(--button-move-duration) ease; -webkit-tap-highlight-color: transparent;
+}
+.nd-share img, .nd-x img { display: block; width: 20px; height: 20px; }
+.nd button:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+.nd-act:not(.has-membrane) .nd-share:is(:hover, .is-press, :focus-visible) { background: var(--g); }   /* không JS */
+.nd-act.has-membrane .nd-vote, .nd-act.has-membrane .nd-share { background: transparent; }
+.nd-act.has-membrane .nd-gn { visibility: hidden; }
+.nd-act .ftg-fill { fill: #ededed; }
+.nd-act .ftg-stop { stop-color: #ededed; }
+.ni-act .ftg-fill { fill: #fff; }            /* thẻ đề cử: nút trắng trên ảnh (viền đen 10% do màng goo vẽ — opts.ring) */
+.ni-act .ftg-stop { stop-color: #fff; }
+.ni-act .ftg-fill.is-hi, .nd-act .ftg-fill.is-hi { fill: var(--g); }
+.ni-act .ftg-stop.is-hi, .nd-act .ftg-stop.is-hi { stop-color: var(--g); }
+@media (hover: hover) { .nd-x:hover { background: var(--g); } }
+.nd-x:focus-visible, .nd-x.is-press { background: var(--g); }
+/* điện thoại: popup mở → nút X nhận focus (autofocus) và Safari/Chrome mobile coi đó là :focus-visible → nút xanh + viền đen ngay khi
+   mở. Máy không chuột: bỏ trạng thái focus (vẫn xanh khi GIỮ .is-press, như design) */
+@media (hover: none) {
+  .nd button:focus-visible, .ni-act button:focus-visible { outline: none; }
+  .nd-x:focus-visible:not(.is-press) { background: #ededed; }
+}
+/* nút giữ lâu trên điện thoại: không bật menu / chọn chữ / ô xám chạm */
+@media (hover: none) {
+  :is(a[href], button, [role="button"]) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+}
+/* chia sẻ không có navigator.share → chép link, hiện nhãn nhỏ dưới nút */
+.nd-share::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; padding: 6px 12px; border-radius: 40px;
+  background: #000; color: #fff; font: 700 12px/1.4 "Cossette", system-ui, sans-serif; white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translate(-50%, -4px); transition: opacity 0.2s, transform 0.3s var(--ease-pop);
+}
+.nd-share.is-tip::after { opacity: 1; transform: translate(-50%, 0); }
+.nd-cat { grid-area: cat; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; text-align: center; }
+.nd-k { font: 700 10px/1.4 "Cossette", system-ui, sans-serif; letter-spacing: 0.2px; text-transform: uppercase; opacity: 0.4; }
+.nd-cn { font: 700 18px/17.5px "Cossette", system-ui, sans-serif; color: rgba(0, 0, 0, 0.6); }
+.nd-end { grid-area: end; justify-self: end; }
+/* ảnh: khung vuông co giãn theo hộp đúng tỉ lệ Figma — máy tính 390.746 trong hộp 1152 × 600 (= min(33.919% bề ngang, 65.124% bề cao hộp)),
+   điện thoại 329.049 trên màn 390 (= min(84.371% bề ngang, 50% bề cao)); × --nd-imkd / --nd-imkm (mặc định 1).
+   Trình duyệt cũ không có cqw: cỡ cố định như Figma. Mặt nạ blob 380 × 382.931 lệch (4.888, 3.913) như Figma; ảnh phủ khung, canh trên */
+.nd-media {
+  --nd-imk: var(--nd-imkd); --nd-im0: 390.746px; --nd-imw: 0.33919; --nd-imh: 0.65124;
+  position: relative; width: min(calc(var(--nd-im0) * var(--nd-imk)), 100%); aspect-ratio: 1; margin: 0 auto;
+}
+@supports (width: 1cqw) {
+  .nd-media { width: min(100%, calc(var(--nd-imk) * min(var(--nd-imw) * 100cqw, var(--nd-imh) * 100cqh))); }
+}
+.nd-img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+  -webkit-mask: url("../assets/nominee/blob-mask.svg") 45.49% 50% / 97.25% 98% no-repeat;
+          mask: url("../assets/nominee/blob-mask.svg") 45.49% 50% / 97.25% 98% no-repeat;
+}
+.nd.is-gl .nd-img { visibility: hidden; }
+.nd-txt { display: flex; flex-direction: column; align-items: center; gap: 32px; margin-top: var(--nd-gap); }
+.nd-hd { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.nd-name { max-width: max(480px, var(--nd-named) * 15); margin: 0; font: 700 var(--nd-named)/1.25 "Cossette", system-ui, sans-serif; color: #02b948; }
+.nd-lead { max-width: max(500px, var(--nd-leadd) * 36); margin: 0; font: 400 var(--nd-leadd)/1.4 "Cossette", system-ui, sans-serif; letter-spacing: 0.02em; color: rgba(0, 0, 0, 0.6); }
+/* máy tính: tên 50 · sapo 16 ở màn 1440 (hộp 1156). Màn nhỏ hơn: co theo bề ngang hộp → tỷ lệ chữ / khung giữ như 1440 (cqw = % bề ngang hộp).
+   Màn 1440 → 1920: tăng thẳng tới cỡ 1920 (tên 60 · sapo 16), từ 1920 trở lên giữ nguyên (--nd-namew / --nd-leadw) */
+@supports (width: 1cqw) {
+  .nd { --nd-fn: min(var(--nd-namek) * 100cqw, var(--nd-namea) + var(--nd-nameb) * 100cqw, var(--nd-namew));
+        --nd-fl: min(var(--nd-leadk) * 100cqw, var(--nd-leada) + var(--nd-leadb) * 100cqw, var(--nd-leadw)); }
+  .nd-name { font-size: var(--nd-fn); max-width: max(480px, var(--nd-fn) * 15); }
+  .nd-lead { font-size: var(--nd-fl); max-width: max(500px, var(--nd-fl) * 36); }
+  /* màn ≤ 1440: cả cụm chữ (tên · sapo · bài) chỉ rộng --nd-tcols cột của lưới 12 cột trang (1 cột = (hộp + khe) / số cột hộp − khe) */
+  @media (min-width: 761px) and (max-width: 1440px) {
+    .nd-txt { max-width: calc(((100cqw + var(--nd-gut)) / var(--nd-cols) - var(--nd-gut)) * var(--nd-tcols) + (var(--nd-tcols) - 1) * var(--nd-gut)); margin-inline: auto; }
+    .nd-name, .nd-lead { max-width: 100%; }
+  }
+}
+.nd-body { width: 100%; max-width: var(--nd-textw); font: 400 var(--nd-bodyd)/1.45 "Cossette", system-ui, sans-serif; color: rgba(0, 0, 0, 0.8); }
+.nd-body p { margin: 0; }
+.nd-body p + p { margin-top: 1.45em; }                                         /* Figma: 1 dòng trống giữa 2 đoạn */
+.nd-tail { height: 0; }
+@media (max-width: 760px) {
+  .nd-box { width: 100%; height: 100%; border-radius: 0; transform: translateY(calc(var(--nd-rise) * 2.5)); }
+  .nd-scroll { padding: 0 20px 24px; }
+  .nd-top { grid-template-columns: 1fr auto; grid-template-areas: "act end" "cat cat"; row-gap: 16px; margin: 0 -20px; padding: 24px 20px 20px; }
+  .nd-cat { width: 100%; }
+  .nd-media { --nd-imk: var(--nd-imkm); --nd-im0: 329.049px; --nd-imw: 0.84371; --nd-imh: 0.5; }
+  .nd-name { max-width: none; font-size: var(--nd-namem); line-height: 1.4; }
+  .nd-lead { max-width: none; font-size: var(--nd-leadm); }
+  .nd-body { font-size: var(--nd-bodym); letter-spacing: -0.36px; }
+}
+
+/* Điện thoại: logo cạnh nav, cúp giữa, chữ trên + dưới cúp. Logo thương hiệu và bản quyền nằm trong footer. */
+@media (max-width: 760px) {
+  /* --r 26px: bo góc khung điện thoại như weyoung-sections (wy-base.css) — đặt lại ở đây vì :root đầu file (nạp sau) đè mất */
+  :root { --r: 26px; --bar-h: 0px; --above-bar: calc(var(--edge) + var(--bar-h) + 16px); }
+  .ht-home { --wy-logo-top-width: 154.8px; }
+  .hnav, .ht-home { transition: opacity 0.22s ease, translate 0.28s cubic-bezier(0.3, 1, 0.5, 1); }
+  .hnav.is-hidden-scroll:not(.open),
+  .wytop:has(> .hnav.is-hidden-scroll:not(.open)) .ht-home:not(.is-in-footer, :focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 -76px;
+  }
+  /* điện thoại: thanh dưới chỉ còn "Cuộn xuống" ở giữa đáy (logo + bản quyền đã có trong footer); thấp 20px → --bar-h đo lại,
+     mô tả hero đứng ngay trên. Cuộn là tan như máy tính */
+  .wybar { grid-template-columns: 1fr; height: 20px; max-height: 20px; }
+  .wb-logo, .wb-copy { display: none; }
+  .ht-head { width: auto; right: calc(var(--edge) + 120px); }
+  .ht-description { width: min(96%, 720px); bottom: var(--above-bar); font-size: 14px; }
+  /* section 3 điện thoại: cụm chữ trải ngang khung, lề --edge; tiêu đề 30px cố định (không tự tính lúc cuộn → hết giật) */
+  .st-brand {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "young young" "mark awards";
+    align-items: center;
+    column-gap: 0.14em;
+    row-gap: 0.08em;
+    width: calc(100% - 48px);
+    font-size: 50px;
+    line-height: 1.02;
+  }
+  .st-brand > span:first-child { grid-area: young; justify-self: start; }
+  .st-brand > .st-mark { grid-area: mark; justify-self: end; }
+  .st-brand > span:last-child { grid-area: awards; }
+  .st-txt { right: 0; padding: 0 var(--edge); gap: 20px; }
+  .st-h { font-size: 30px; }
+  .st-p { width: auto !important; max-width: 340px; font-size: 14px; }
+}
+
+/* ---- chữ hiện (docs/04-animation.md) ---- */
+.gt-w { display: inline-block; white-space: nowrap; }
+.gt-c { display: inline-block; }
+.wy-bt { filter: blur(14px) opacity(0); }
+.wy-bt.is-in { animation: wy-bt-in 1.1s cubic-bezier(0.22, 0.7, 0.2, 1) var(--bt-d, 0s) both; }
+@keyframes wy-bt-in { from { filter: blur(14px) opacity(0); } to { filter: blur(0) opacity(1); } }
+/* chưa tách chữ thì ẩn sẵn (tránh chớp chữ thô); JS không chạy được thì 4s sau tự hiện */
+@media (prefers-reduced-motion: no-preference) {
+  .wy-anim [data-goo-text]:not(.gt-ready) { opacity: 0; animation: wy-failsafe 0s 4s forwards; }
+  .wy-anim [data-blur-text]:not(.wy-bt) { filter: blur(14px) opacity(0); animation: wy-failsafe 0s 4s forwards; }
+}
+@keyframes wy-failsafe { to { opacity: 1; filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wy-bt, .wy-bt.is-in { filter: none; animation: none; }
+  .ht-cv, .ht-home, .hnav, .hn-i, .hn-burger img, .hn-menu, .ftg-fill, .ftg-stop, .wybar, .wybar a, .wybar button { transition-duration: 0s !important; transition-delay: 0s !important; }
+  .cf, .cf *, .ni-ph .ni-av, .ni-act > *, .nd, .nd * { transition-duration: 0s !important; transition-delay: 0s !important; }
+}

@@ -1,0 +1,163 @@
+/* =====================================================================================================
+   wy-base.css — phần CSS DÙNG CHUNG mà 4 khối (loading · Impact · Culture & Trend · footer) cần.
+   Tách từ style.css (font, biến :root, reset, .frame, mobile --r) + pa-hero.css mục 9 / 10 / 10b (canvas bọt khí, chữ gooey, mờ → rõ).
+   ⚠ Phần "RESET TOÀN TRANG" bên dưới đụng tới html/body/button/img/h1..p — nếu prj đích đã có reset riêng, cân nhắc bỏ hoặc
+     bọc lại; còn :root, .frame và các class hiệu ứng thì BẮT BUỘC giữ.
+   ===================================================================================================== */
+
+/* ---------- font (CDN) — từ style.css ---------- */
+@font-face {
+  font-family: "Cossette";
+  src: url("https://event.mediacdn.vn/web_fonts/SVN-CossetteTexte-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cossette";
+  src: url("https://event.mediacdn.vn/web_fonts/SVN-CossetteTexte-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ---------- biến chung — từ style.css ---------- */
+/* --r: bo góc khung · --gap: khe đen giữa các khung · --bw: viền khung · --edge: lề của UI cố định */
+:root {
+  --g: #18e265;
+  --b: #7993ff;
+  --bg: #f0f0f0;
+  --ln: rgba(0, 0, 0, 0.2);
+  --r: 32px;
+  --gap: 2px;
+  --edge: 20px;
+  --bw: 2px;
+  --rin: calc(var(--r) - var(--bw));
+  --bz: calc(var(--gap) + var(--bw));
+}
+
+/* ---------- RESET TOÀN TRANG — từ style.css (bỏ / chỉnh nếu prj đích đã có) ---------- */
+* {
+  box-sizing: border-box;
+}
+html {
+  background: #000;
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: #000;
+  font:
+    14px/1.25 "Cossette",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+img {
+  display: block;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+main {
+  display: block;
+}
+layered-type,
+wy-layered-type {
+  display: block;
+}
+
+/* ---------- khung bo góc .frame (Impact, Culture & Trend, footer đều là .frame) — từ style.css ---------- */
+/* khung bo góc — nội dung luôn crop trong round-rectangle viền đen, nền trang đen */
+.frame {
+  position: relative;
+  margin: var(--gap);
+  border: var(--bw) solid #000;
+  border-radius: var(--r);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+  overflow: hidden;
+  clip-path: inset(0 round var(--r));
+  isolation: isolate;
+}
+
+/* điện thoại: bo góc khung nhỏ hơn — từ style.css (@media max-width 760px) */
+@media (max-width: 760px) {
+  :root {
+    --r: 26px;
+  }
+}
+/* không cho double-tap phóng to trên nút / link — từ style.css */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+/* ẩn <layered-type> / <wy-layered-type> tới khi engine nạp xong (từ <style> trong <head> của pa-index.html) */
+layered-type:not(:defined),
+wy-layered-type:not(:defined) {
+  visibility: hidden;
+}
+
+/* ---------- canvas bọt khí gooey (dùng ở đáy footer) — từ pa-hero.css mục 9 ---------- */
+.h-bub canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 10. chữ gooey theo cuộn (pa-1.5.4) — JS initGooeyText() tách chữ thành .gt-w (từ) > .gt-c (ký tự), chữ gốc giữ trong .wy-sr ---------- */
+.gt {
+  position: relative; /* mốc đo vị trí ký tự (offsetLeft / offsetTop) */
+}
+.gt .gt-w {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* [mobile-perf] KHÔNG đặt will-change cho từng ký tự: hiệu ứng hiện tại chỉ đổi opacity từng ký tự + bộ lọc SVG trên cả dòng (ký tự không
+   di chuyển). will-change: transform cũ (từ bản 1.5.4 ký tự còn bay) biến MỖI ký tự thành 1 layer compositor → 18 tiêu đề hạng mục ≈ 350 layer,
+   mỗi khung cuộn trình duyệt phải layerize + commit cả đống layer đó (điện thoại giật ở đoạn Impact Awards). */
+.gt .gt-c {
+  display: inline-block;
+}
+.wy-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 10b. (pa-1.6.0 → 1.6.1) mờ → rõ khi vào khung nhìn: mô tả, cụm chữ "Impact Awards", nút, số đề cử…
+   JS initGooeyText() gắn class .wy-bt; vào khung nhìn thêm .is-in + transition-delay inline (lần lượt theo vị trí trên màn hình); ra khỏi thì bỏ → lần sau chạy lại. */
+/* animation (không dùng transition): nút có transition riêng cho hover (vd. .ia-btn, .ni-vote) sẽ đè mất transition của filter. --bt-d = trễ (JS). */
+.wy-bt {
+  filter: blur(14px) opacity(0);
+}
+.wy-bt.is-in {
+  animation: wy-bt-in 1.1s cubic-bezier(0.22, 0.7, 0.2, 1) var(--bt-d, 0s) both;
+}
+@keyframes wy-bt-in {
+  from { filter: blur(14px) opacity(0); }
+  to { filter: blur(0) opacity(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wy-bt, .wy-bt.is-in { filter: none; animation: none; }
+}

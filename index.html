@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="vi" class="wy-anim">
+<!-- =====================================================================
+ [VIEW: Head]
+ • three.js r170 + addon cùng bản (CDN jsdelivr, như KV / ngua-3d). Link "three" phải giống nhau ở importmap và modulepreload.
+ ===================================================================== -->
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>WeYoung Awards 2026</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" />
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js" />
+<!-- Lenis (cuộn mượt toàn trang, smooth-scroll.js) — CSS + JS cùng bản -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css" />
+<!-- 4 khối tách từ weyoung-sections (loading · Impact · Culture & Trend · footer): base trước, rồi từng khối; hero-trophy.css ĐỨNG CUỐI
+     để phần nền chung của trang (chữ trắng trên nền đen, --edge 24px…) thắng reset của wy-base.css -->
+<link rel="stylesheet" href="css/wy-base.css" />
+<link rel="stylesheet" href="css/wy-loading.css" />
+<link rel="stylesheet" href="css/wy-awards.css" />
+<link rel="stylesheet" href="css/wy-footer.css" />
+<link rel="stylesheet" href="css/hero-trophy.css" />
+<!-- Engine Layered Type (thẻ <wy-layered-type>: logo Wy26 + chữ WeYoung · Winners ở hero). Trước đây logo dùng embed.js CDN
+     (thẻ <layered-type>) — nay dùng chung bản trong js/layered-type/ (cùng engine, thêm tính năng) → 1 vòng vẽ chung, bớt 2 file CDN -->
+<script type="module" src="js/layered-type/wy-layered-type.js"></script>
+<!-- JS tắt → engine logo không chạy → hiện ảnh logo dự phòng (bình thường ảnh ẩn, không bị tải — hero-trophy.css .wy-logo-fallback) -->
+<noscript><style>.wy-logo-fallback { display: block; }</style></noscript>
+</head>
+<!-- /[VIEW: Head] -->
+<body>
+
+<!-- =====================================================================================================
+ [VIEW: Loader] MÀN HÌNH LOADING — div#wy-loader (Partial _Loader.cshtml, đặt ngay sau <body>)
+ • Chỉ có MARKUP; không có số liệu động.
+ • CSS: css/wy-loading.css (#wy-loader, .ld-*).
+ • JS liên quan: WYSections.initLoader({ waitFor }) (js/wy-sections.js) — chạy chữ "matrix" (các <p data-scr>), đợi trang tải + cúp 3D dựng xong + font + <layered-type>, rồi gỡ khối này khỏi DOM.
+   ?loader=0 trên URL: bỏ màn loading.
+ • Khi cắt: copy từ <div id="wy-loader"> tới </div> đóng của nó. Không phụ thuộc khối khác.
+ ===================================================================================================== -->
+<div id="wy-loader" role="status" aria-live="polite">
+  <div class="ld-c">
+    <svg
+      class="ld-mark"
+      viewBox="0 0 80.9245 80.9245"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <g>
+        <path
+          d="M51.1292 26.6581C52.4881 26.5853 52.8928 27.6479 54.1807 28.3706C54.8598 28.7515 55.8173 28.7021 56.5709 28.5703C57.1595 28.4673 57.7588 28.8972 57.7588 29.4947C57.7588 29.8851 58.0209 30.2268 58.398 30.328L59.0978 30.5159C61.6445 31.1978 63.064 33.8333 62.1884 36.2549C61.2747 38.7815 58.2804 39.9486 55.8229 38.7361L52.8088 37.2486C52.6676 37.1789 52.5228 37.1154 52.376 37.058C51.3053 36.7644 51.5135 38.2042 51.5135 42.3173C51.5135 43.26 51.9539 44.1367 52.6031 44.8201C53.5416 45.808 54.2962 46.9359 54.8249 48.1167C55.7216 50.1195 53.9158 51.9641 51.7213 51.9641H48.8919C48.2601 51.9641 47.748 51.4519 47.748 50.8201C47.748 49.6749 46.2234 49.2378 45.3864 50.0195C44.1942 51.133 42.6225 51.8424 39.9642 51.9498C39.5643 51.966 39.2371 51.6397 39.2371 51.2395C39.2371 50.4207 37.3462 49.8473 36.6847 50.3297C35.5921 51.1265 34.1144 51.7413 32.1381 51.9148C31.5018 51.9706 30.9809 51.4463 30.9809 50.8076C30.9809 49.6544 29.2455 49.0513 28.3078 49.7226C27.0674 50.6108 25.3746 51.3984 23.0535 51.7577C21.5075 51.9971 20.2295 50.6959 20.2295 49.1316V48.6469C20.2295 46.8149 21.7272 45.3939 23.4783 45.9322C24.6212 46.2835 25.4791 46.5686 25.9951 46.0688C26.1322 45.9359 26.2105 45.7578 26.2489 45.5443C26.5119 44.0805 24.6182 43.0728 23.2044 43.5341L22.7035 43.6975C21.483 44.0958 20.2295 43.1862 20.2295 41.9024C20.2295 40.8596 21.0749 40.0142 22.1177 40.0142H25.0855C26.0862 40.0142 27.0546 39.509 28.0345 39.3062C28.9147 39.1239 30.0616 39.1917 31.3332 39.5218C32.2267 39.7537 33.1731 39.1295 33.1731 38.2064C33.1731 36.694 32.6647 36.6964 31.5153 37.2595C31.4264 37.303 31.3332 37.3378 31.2445 37.3816L28.5013 38.7361C26.0438 39.9487 23.0495 38.7815 22.1357 36.2549C21.2602 33.8333 22.6797 31.1978 25.2263 30.5159L26.478 30.1799C26.8282 30.0859 27.0716 29.7685 27.0716 29.4059C27.0716 28.8514 27.6267 28.4526 28.1718 28.5545C28.9372 28.6976 29.9427 28.7663 30.6481 28.3706C31.9361 27.648 32.3409 26.5854 33.6997 26.6581C35.0587 26.731 35.5215 28.2534 36.2778 28.6424C37.034 29.031 38.0508 28.2979 39.1105 29.3581C40.1701 30.4182 39.5003 31.7783 39.6293 32.8643C39.7588 33.9502 41.5545 34.1686 41.4121 35.4846C41.3801 35.7792 41.3196 36.0613 41.2344 36.3273C41.1065 36.7265 41.097 37.1663 41.2963 37.5351C41.759 38.3914 42.9763 38.4239 43.487 37.5953C43.7229 37.2126 43.7241 36.7367 43.5887 36.308C43.5065 36.0477 43.448 35.7721 43.4168 35.4846C43.2744 34.1687 45.0701 33.9502 45.1995 32.8643C45.3285 31.7783 44.6602 30.4183 45.7199 29.3581C46.7794 28.2988 47.795 29.0306 48.5511 28.6424C49.3074 28.2535 49.7701 26.731 51.1292 26.6581ZM28.3263 33.6049C27.7369 32.6132 26.4315 32.2733 25.4107 32.8455C24.3898 33.4183 24.0401 34.6879 24.6294 35.6799C25.2192 36.6711 26.5244 37.0102 27.545 36.4377C28.5654 35.8648 28.9154 34.5967 28.3263 33.6049ZM58.915 32.8455C57.8942 32.2734 56.5888 32.6132 55.9994 33.6049C55.4103 34.5966 55.7603 35.8648 56.7807 36.4377C57.8013 37.0102 59.1066 36.6711 59.6963 35.6799C60.2856 34.6879 59.9359 33.4183 58.915 32.8455Z"
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          fill="white"
+        />
+        <rect
+          y="40.4624"
+          width="57.2223"
+          height="57.2223"
+          rx="8.98738"
+          transform="rotate(-45 0 40.4624)"
+          stroke="white"
+          stroke-width="1.98463"
+          stroke-linejoin="round"
+        />
+      </g>
+    </svg>
+    <div class="ld-g">
+      <p data-scr>WEYOUNG 2026</p>
+      <svg
+        class="ld-wy"
+        viewBox="0 0 57.2923 53.5432"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <g>
+          <path
+            d="M26.4327 32.7467C27.242 32.7469 27.9191 33.4313 27.9192 34.2484V37.2845C27.9192 37.7848 27.6211 38.4863 27.2742 38.8365L24.4171 41.6887C24.0873 42.0221 24.2522 42.4217 24.7144 42.4218H27.1432C27.6714 42.4222 28.133 42.8722 28.1334 43.4221C28.1333 43.9555 27.6715 44.422 27.1432 44.4224H21.7085C20.9819 44.4224 20.5348 43.8732 20.5344 43.2231C20.5344 42.6562 20.7825 42.2054 21.2777 41.6887L23.2782 39.6856C23.6239 39.3355 23.4583 38.9197 22.9633 38.9197H22.1369C21.3772 38.9194 20.7335 38.2682 20.7335 37.5011V34.2484C20.7336 33.4312 21.4106 32.7468 22.22 32.7467H26.4327ZM24.3339 34.45C23.5413 34.4502 22.8803 35.116 22.8801 35.9163C22.8801 36.7335 23.5412 37.3673 24.3339 37.3676C25.1269 37.3676 25.7726 36.717 25.7726 35.9163C25.7725 35.1158 25.1268 34.45 24.3339 34.45Z"
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            fill="white"
+          />
+          <path
+            d="M35.1529 32.7467C35.9623 32.7467 36.6393 33.4312 36.6394 34.2484V35.6165C36.6394 36.2999 36.079 36.8655 35.4023 36.8662C34.7416 36.8662 34.2107 36.3661 34.2106 35.7324C34.21 35.0657 33.6166 34.4979 32.9231 34.4978C32.2458 34.4978 31.6835 35.0662 31.6835 35.75V36.9166C31.6836 37.4669 32.1311 37.9169 32.6762 37.9169H35.1529C35.9621 37.9169 36.639 38.6016 36.6394 39.4185V42.9232C36.6388 43.74 35.962 44.4224 35.1529 44.4224H30.6933C29.8842 44.4224 29.2074 43.7401 29.2067 42.9232V34.2484C29.2069 33.4312 29.8839 32.7467 30.6933 32.7467H35.1529ZM32.9231 39.5369C32.0476 39.537 31.3535 40.2378 31.3534 41.1217C31.3541 42.0052 32.048 42.704 32.9231 42.704C33.7982 42.704 34.4921 42.0051 34.4928 41.1217C34.4927 40.2212 33.7985 39.537 32.9231 39.5369Z"
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            fill="white"
+          />
+          <path
+            d="M18.5666 8.6043C19.2439 8.60434 19.8061 9.17026 19.8063 9.854V19.0605C19.8063 19.8109 19.245 20.4787 18.4029 20.479C17.8248 20.4789 17.3786 20.2783 16.9491 19.4611L15.5936 16.8937C15.2964 16.327 14.9502 16.0928 14.5706 16.0924C14.1741 16.0924 13.826 16.3265 13.5452 16.8937L12.1922 19.4611C11.7627 20.2782 11.3152 20.4789 10.7207 20.479C9.89489 20.4788 9.33245 19.811 9.33245 19.0605V9.854C9.33257 9.17023 9.8783 8.6043 10.5721 8.6043C11.2492 8.60442 11.8116 9.1703 11.8117 9.854V14.5908C11.8117 15.3913 12.6696 15.4753 12.9505 14.8251L13.6107 13.273C13.8089 12.8063 14.1577 12.555 14.5706 12.555C14.9831 12.5553 15.3299 12.8067 15.528 13.273L16.1882 14.8251C16.4691 15.4754 17.3295 15.3913 17.3295 14.5908V9.854C17.3297 9.17058 17.8734 8.60488 18.5666 8.6043Z"
+            fill="white"
+          />
+          <path
+            d="M44.9112 9.31985C45.2253 8.70327 45.9693 8.45285 46.5968 8.75296C47.2238 9.07006 47.4534 9.80408 47.1233 10.4209L44.3972 15.3089C44.2651 15.5758 44.1351 16.0434 44.1351 16.3268V19.2293C44.1346 19.9125 43.5888 20.4787 42.8955 20.479C42.2185 20.479 41.6564 19.9127 41.6559 19.2293V16.3268C41.6559 16.0433 41.5399 15.5758 41.3913 15.3089L38.6828 10.4209C38.3361 9.80382 38.5843 9.07081 39.2119 8.77059C39.8229 8.45421 40.5825 8.70317 40.8799 9.31985L42.4168 12.3055C42.6481 12.7725 43.1441 12.7726 43.3919 12.3055L44.9112 9.31985Z"
+            fill="white"
+          />
+          <path
+            d="M42.5806 0C50.7051 0.00101198 57.2922 6.65206 57.2923 14.8553C57.292 23.0584 50.705 29.7071 42.5806 29.7081C42.3264 29.7081 41.9779 29.9264 41.729 30.3557C41.4802 30.7852 41.4634 31.1974 41.5879 31.4214C42.7836 33.5697 43.4649 36.0497 43.4649 38.6879C43.4648 46.8913 36.878 53.5426 28.7532 53.5432C20.6281 53.543 14.0417 46.8916 14.0415 38.6879C14.0416 36.1083 14.6913 33.68 15.838 31.5651C15.9607 31.338 15.9322 30.8967 15.6465 30.4237C15.3614 29.9519 14.9777 29.7084 14.7117 29.7081C6.58648 29.7081 0.000265242 23.0591 0 14.8553C6.23718e-05 6.65143 6.58634 0 14.7117 0C19.9013 0.00024567 24.4624 2.71431 27.0802 6.81037C27.1417 6.90647 27.3021 7.03471 27.6068 7.13792C27.8994 7.23685 28.2657 7.29158 28.6449 7.29161C29.0241 7.29157 29.3904 7.2369 29.6829 7.13792C29.9876 7.03472 30.1481 6.90645 30.2095 6.81037C32.8277 2.71423 37.3907 0 42.5806 0ZM28.7482 28.0276C22.919 28.03 18.1939 32.8018 18.1937 38.6879L18.1988 38.97C18.3446 44.6352 22.8669 49.2015 28.4786 49.3456L28.7557 49.3481C34.4942 49.3462 39.163 44.7214 39.3077 38.9625L39.3102 38.6879L39.3077 38.4183C39.1676 32.7474 34.6411 28.174 29.0253 28.0301L28.7482 28.0276ZM31.4844 27.8361L31.2224 27.7731C31.1341 27.7528 31.0444 27.7333 30.9553 27.7152C31.1329 27.7513 31.3101 27.7915 31.4844 27.8361ZM14.7092 4.19507C8.87939 4.19684 4.1523 8.96877 4.15224 14.8553L4.15727 15.13L4.16735 15.3945C4.44137 20.9396 8.91095 25.3685 14.4371 25.5106L14.7142 25.5156C20.4528 25.5139 25.1215 20.8891 25.2662 15.13L25.2687 14.8553L25.2662 14.5832C25.1255 8.9128 20.5992 4.34144 14.9838 4.19759L14.7092 4.19507ZM42.5755 4.19507C36.7459 4.19703 32.0212 8.96889 32.0211 14.8553L32.0236 15.1375C32.1695 20.8028 36.694 25.3669 42.3059 25.5106L42.5831 25.5156C48.3212 25.5132 52.9904 20.8887 53.135 15.13L53.1375 14.8553L53.135 14.5832C52.9944 8.91311 48.4677 4.34194 42.8527 4.19759L42.5755 4.19507ZM45.3118 4.00358L45.0497 3.9406C44.9615 3.92031 44.8717 3.90079 44.7827 3.88265C44.9605 3.91888 45.1371 3.95886 45.3118 4.00358Z"
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            fill="white"
+          />
+        </g>
+      </svg>
+      <p data-scr>WEYOUNG IMPACT AWARDS</p>
+      <p data-scr>WEYOUNG CULTURE &amp; TRENDS AWARDS</p>
+    </div>
+  </div>
+  <p class="ld-now" data-scr>ĐANG TẢI TRANG</p>
+</div>
+<!-- /[VIEW: Loader] -->
+
+<!-- =====================================================================
+ [VIEW: HeroTrophy] HERO CÚP (dark): header.frame.frame--dark.ht#hero-trophy (Partial _HeroTrophy.cshtml)
+ • Cúp inox ở giữa; rê chuột qua cúp → lớp cúp chất liệu ngựa KV loang ra (méo + quang sai cầu vồng trên quầng trắng)
+ • Máy tính: cúp lúc mới hiện rộng đúng 4/12 cột lưới, giữa hero (thông số fitCols)
+ • Bố cục: 2 bên cúp chữ động "WeYoung" | "Winners" (tâm dọc = tâm cúp; điện thoại: trên / dưới cúp).
+   Logo Wy26 + nav pill (cụm trên) và thanh dưới là 2 cụm CỐ ĐỊNH xuyên suốt trang, nằm ngoài hero: [VIEW: TopBar] · [VIEW: BottomBar]
+ • Chữ "WeYoung" · "Winners": 2 preset Layered Type assets/data/type-weyoung.json · type-winners.json (data-presets: trái rồi phải),
+   vẽ bằng thẻ <wy-layered-type> (js/layered-type/, nạp ở <head>) — logo Wy26 cũng dùng thẻ này (preset vẫn lấy từ CDN)
+ • Mở màn (sau loading): "WeYoung" gõ trái → phải → cúp tự quét 1 lượt → quét xong mới gõ "Winners" (thứ tự nối ở [VIEW: Scripts])
+ • JS: initTrophyHero(), initHeroWords() (hero-trophy.js). CSS: hero-trophy.css
+ • DỮ LIỆU/.NET: đường dẫn GLB cúp ở lời gọi initTrophyHero (mặc định assets/models/trophy-hero.glb)
+ ===================================================================== -->
+<!-- =====================================================================
+ [VIEW: TopBar] CỤM TRÊN CỐ ĐỊNH xuyên suốt trang: div.wytop#wytop (Partial _TopBar.cshtml — đặt 1 lần ở layout, ngoài mọi section,
+   TRƯỚC nội dung để Tab vào logo + menu trước)
+ • trên trái: logo Wy26 (Layered Type) = link về đầu trang · trên phải: nav pill ☰ · avatar (frontend-kit docs/07 "Nav pill #hnav")
+ • đổi theme theo khối nằm dưới: trên nền TỐI (hero) viên trắng · icon đen; trên nền SÁNG (Impact / Culture & Trend / footer)
+   → theme đen: viên đen · icon + chữ trắng (.is-light). Rê / focus: viên xanh --g, icon đen (cả 2 theme)
+ • JS: initTopBar() (theme), initPageTop() (logo về đầu), initHeroNav() (màng goo + menu) — hero-trophy.js. CSS: hero-trophy.css
+ • DỮ LIỆU/.NET: href logo = link trang chủ; avatar (assets/icons/avatar.svg là ảnh tạm) của người dùng; link menu
+ ===================================================================== -->
+<div class="wytop" id="wytop">
+  <!-- logo = link về đầu trang (initPageTop: cuộn mượt lên đầu; .NET: href = link trang chủ) -->
+  <div class="ht-head">
+    <a class="ht-home" href="./" aria-label="WeYoung Winner 26 · về đầu trang">
+      <wy-layered-type
+        class="wy-hero-logo"
+        live
+        preset="https://event.mediacdn.vn/web_js/wy_2026/preset.json"
+        text="Wy26"
+        replay="load"
+        aria-hidden="true"
+      ></wy-layered-type>
+      <!-- ảnh dự phòng: ẩn mặc định (không bị tải) — chỉ hiện khi engine logo không chạy (CSS .wy-lt-fail, hero-trophy.css) -->
+      <img class="wy-logo-fallback" src="assets/footer/logo-wy26.webp" alt="" loading="lazy" decoding="async" />
+      <script>setTimeout(function () { if (!window.customElements || !customElements.get('wy-layered-type')) document.documentElement.classList.add('wy-lt-fail'); }, 4000);</script>
+    </a>
+  </div>
+
+  <!-- nav pill: ☰ · avatar, viên nối bằng màng goo; ☰ bung menu xuống -->
+  <nav class="hnav" id="hnav" aria-label="Menu chính">
+    <div class="hn-row">
+      <button class="hn-i hn-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="hn-menu">
+        <img class="hn-ic-menu" src="assets/icons/icon-menu.svg" width="22" height="22" alt="" />
+        <img class="hn-ic-x" src="assets/icons/nav-x.svg" width="22" height="22" alt="" />
+      </button>
+      <button class="hn-i hn-user" type="button" aria-label="Tài khoản">
+        <img class="hn-av" src="assets/icons/avatar.svg" width="42" height="42" alt="" />
+      </button>
+    </div>
+    <div class="hn-menu" id="hn-menu">
+      <a class="hn-i" href="#" style="--o: 1">Hạng mục giải thưởng</a>
+      <a class="hn-i" href="#" style="--o: 2">Thể lệ</a>
+    </div>
+  </nav>
+</div>
+<!-- /[VIEW: TopBar] -->
+
+<!-- onepage: hero + section 2 trong cùng .wy-onepage — hero ghim lại (sticky) trong lúc cuộn qua section 2 -->
+<div class="wy-onepage">
+<header class="frame frame--dark ht" id="hero-trophy">
+  <!-- section 3 · 2 quầng xanh nền [VIEW: StoryIntro]: nằm dưới cúp, story-intro.js dời / xoay / co giãn theo cuộn #wy-s3 -->
+  <div class="st-bg" aria-hidden="true"><i class="st-g"></i><i class="st-g"></i></div>
+  <canvas class="sr-cv sr-cv--back" aria-hidden="true"></canvas>
+  <!-- lớp cúp: canvas cúp + dòng WEYOUNG ✱ AWARDS (section 3) chung 1 nhóm hoà trộn riêng (.ht-stage, isolation) → dòng chữ
+       mix-blend-mode: difference CHỈ với cúp; trên quầng xanh / nền vẫn trắng (không ngả hồng). Giữ h2 ngay sau canvas, trong .ht-stage -->
+  <div class="ht-stage">
+    <canvas class="ht-cv" aria-hidden="true"></canvas>
+    <h2 class="st-brand" id="st-brand"><span>WeYoung</span><img class="st-mark" src="assets/story/wy26-mark.svg" alt="" width="89" height="82" /><span>Awards</span></h2>
+  </div>
+  <!-- section 3 · chữ giới thiệu [VIEW: StoryIntro]: nằm trong hero (đang ghim), TRÊN canvas cúp; story-intro.js đặt vị trí theo cuộn #wy-s3 -->
+  <div class="st">
+    <div class="st-txt st-txt--r">
+      <h3 class="st-h">Gọi tên<br />những người<br />chiến thắng</h3>
+      <p class="st-p">Mỗi chiến thắng là một câu chuyện về đam mê,<br />sự bền bỉ và tinh thần dám khác biệt.</p>
+    </div>
+    <div class="st-txt st-txt--l">
+      <h3 class="st-h">Cảm ơn<br />khán giả đã luôn<br />đồng hành</h3>
+      <p class="st-p">Sự đồng hành của bạn đã thắp lửa cho những lần đầu dám thử, giúp từng cái tên vươn xa và định hình nên bức tranh tuổi trẻ năm nay.</p>
+    </div>
+  </div>
+
+  <!-- chữ động 2 bên cúp: initHeroWords dựng 2 cụm từ 2 preset (trái · phải), đặt vị trí + cỡ theo khung cúp -->
+  <h1 class="ht-words" data-presets="assets/data/type-weyoung.json assets/data/type-winners.json">
+    <span class="wy-sr">WeYoung Winners</span>
+    <span class="ht-word ht-word--l" aria-hidden="true"></span>
+    <span class="ht-word ht-word--r" aria-hidden="true"></span>
+  </h1>
+  <p class="ht-description">Từ những lần đầu dám thử đến những thành quả đáng tự hào, đã đến lúc gọi tên những dấu ấn khác biệt của thế hệ trẻ tại WeYoung Awards 2026!</p>
+  <canvas class="sr-cv sr-cv--front" aria-hidden="true"></canvas>
+
+  <p class="ht-msg" role="status">Đang dựng chiếc cúp…</p>
+</header>
+<!-- /[VIEW: HeroTrophy] -->
+
+<!-- =====================================================================
+ [VIEW: SpiralRibbon] SECTION 2 — DẢI CARD XOẮN ỐC 3D: section.wy-s2#wy-s2 (Partial _SpiralRibbon.cshtml, đặt NGAY SAU hero, cùng trong .wy-onepage)
+ • Section chỉ là quãng cuộn (cao scrollLen × màn); hero ở trên vẫn ghim nguyên (cúp, chữ, nav, thanh dưới)
+ • Cuộn xuống: dải card vuông nối đuôi chạy theo đường xoắn ốc quanh cúp, từ dưới đáy lên khuất mép trên; card gần to, card xa nhỏ
+   và chìm vào nền; nửa dải phía sau nằm dưới cúp, nửa phía trước đè lên (2 canvas .sr-cv trong hero)
+ • JS: initSpiralRibbon() (spiral-ribbon.js). CSS: hero-trophy.css
+ • DỮ LIỆU/.NET: mỗi card 1 <li><img src alt></li> trong ul.sr-cards (thứ tự = thứ tự card từ đầu dải; ảnh vuông, nên ≥ 640px).
+   Danh sách trống → dùng 12 card mẫu vẽ sẵn theo nhận diện WeYoung
+ ===================================================================== -->
+<section class="wy-s2" id="wy-s2" aria-label="Khoảnh khắc WeYoung Winner">
+  <ul class="sr-cards wy-sr">
+    <!-- 19 ảnh từ "img Ribbon/" (bản gốc 1200px) → bản web 640px WebP (~16–46KB/ảnh) trong assets/ribbon/. alt: thay bằng tên / mô tả thật của từng người -->
+    <li><img src="assets/ribbon/f01.webp" alt="Gương mặt WeYoung Winner 01" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f02.webp" alt="Gương mặt WeYoung Winner 02" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f03.webp" alt="Gương mặt WeYoung Winner 03" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f04.webp" alt="Gương mặt WeYoung Winner 04" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f05.webp" alt="Gương mặt WeYoung Winner 05" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f06.webp" alt="Gương mặt WeYoung Winner 06" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f07.webp" alt="Gương mặt WeYoung Winner 07" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f08.webp" alt="Gương mặt WeYoung Winner 08" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f09.webp" alt="Gương mặt WeYoung Winner 09" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f10.webp" alt="Gương mặt WeYoung Winner 10" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f11.webp" alt="Gương mặt WeYoung Winner 11" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f12.webp" alt="Gương mặt WeYoung Winner 12" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f13.webp" alt="Gương mặt WeYoung Winner 13" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f14.webp" alt="Gương mặt WeYoung Winner 14" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f15.webp" alt="Gương mặt WeYoung Winner 15" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f16.webp" alt="Gương mặt WeYoung Winner 16" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f17.webp" alt="Gương mặt WeYoung Winner 17" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f18.webp" alt="Gương mặt WeYoung Winner 18" width="640" height="640" loading="lazy" decoding="async" /></li>
+    <li><img src="assets/ribbon/f19.webp" alt="Gương mặt WeYoung Winner 19" width="640" height="640" loading="lazy" decoding="async" /></li>
+  </ul>
+</section>
+<!-- /[VIEW: SpiralRibbon] -->
+
+<!-- =====================================================================
+ [VIEW: StoryIntro] SECTION 3 — GIỚI THIỆU GIẢI (scroll storytelling, Figma 7112:18716): section.wy-s3#wy-s3 (Partial _StoryIntro.cshtml,
+   NGAY SAU section 2, cùng trong .wy-onepage)
+ • Section chỉ là quãng cuộn (cao scrollLen × màn); chữ + 2 quầng xanh nằm trong hero (div.st-bg đầu hero · div.st sau canvas .ht-cv) vì hero đang ghim
+ • Cuộn: khung 1 dòng WEYOUNG ✱ AWARDS hiện ở đáy, rồi trôi lên đè qua cúp (mix-blend-mode: difference) → qua cúp xong mới sang khung 2:
+   cúp xoay sang trái, cụm chữ phải trồi lên theo cuộn (tiêu đề / mô tả hiện + ẩn kiểu cover Impact Awards) → khung 3 cúp sang phải,
+   cụm chữ trái trồi lên → khung 4 chữ trôi đi, cúp về giữa → (đoạn #wy-gb) viền gooey co về vòng tròn, cúp thu nhỏ vào đúng tâm vòng,
+   quầng xanh mờ đi → hero thôi ghim: cúp cuộn lên cùng hero, section Impact Awards trồi lên khớp vào vòng. Suốt section 3 cúp nghiêng theo chuột
+ • Chữ: dòng thương hiệu Cossette Bold 100 / 140% (IN HOA) · tiêu đề cụm Bold 60 / 130% / −2% · mô tả Regular 16 / 145%, mờ 60%
+ • JS: initStoryIntro() (story-intro.js). CSS: hero-trophy.css. Ảnh: assets/story/wy26-mark.svg
+ • DỮ LIỆU/.NET: nội dung 2 cụm chữ (.st-txt--r = khung 2, .st-txt--l = khung 3). Giữ đúng thứ tự 2 khối .st-txt
+ ===================================================================== -->
+<section class="wy-s3" id="wy-s3" aria-labelledby="st-brand"></section>
+<!-- /[VIEW: StoryIntro] -->
+
+<!-- =====================================================================
+ [VIEW: GooBridge] VÒNG GOOEY NỐI SECTION 3 → SECTION 4: div.wy-gb#wy-gb (Partial _GooBridge.cshtml, CUỐI .wy-onepage, ngay sau #wy-s3)
+ • Chỉ là quãng cuộn (cao scrollLen × màn, hero vẫn ghim). Không có nội dung, không có dữ liệu
+ • Cuộn: viền gooey ôm mép khung hero → co thành khối loang → thu về vòng nhỏ ở đáy màn → hero thôi ghim, vòng chìm xuống section 4
+   và phóng to thành đúng vòng lớn bao tiêu đề "Impact Awards" → cover gooey section 4 hiện ra, các vòng quanh lan ra từ vòng lớn
+ • JS: initGooBridge() (goo-bridge.js) tự chèn canvas.gb-cv (cố định, phủ màn). CSS: hero-trophy.css
+ ===================================================================== -->
+<div class="wy-gb" id="wy-gb" aria-hidden="true"></div>
+<!-- /[VIEW: GooBridge] -->
+</div>
+
+<!-- =====================================================================
+ [VIEW: Main] 2 khối đề cử + chân trang (tách từ weyoung-sections, bản pa-1.9.4): nằm SAU .wy-onepage → hết section 3 thì hero thôi ghim, cuộn đi,
+ khối Impact Awards trồi lên. CSS: css/wy-awards.css, wy-footer.css · JS: js/wy-sections.js (WYSections.init)
+ ===================================================================== -->
+<main class="wy-main">
+<!-- [VIEW: CategoryFilter] thanh chọn hạng mục: nằm SAU khối Culture & Trend (ngay trước footer) — xem chú thích ở đó -->
+<!-- =====================================================================================================
+ [VIEW: ImpactAwards] KHỐI ĐỀ CỬ GIAI ĐOẠN 2 "IMPACT AWARDS" — section.frame.ia#de-cu (Partial _ImpactAwards.cshtml) — Figma 4348:12658
+ • [pa-0.9.0] THAY TOÀN BỘ khối [VIEW: NominationFeed] cũ (số lớn #bigNum, bộ lọc, lưới 12 thẻ .nc, "Xem thêm") — bản cũ còn trong pa-index.html.pre-impactcover.backup.
+   Giữ id="de-cu" vì nút "Bình chọn ngay" của thanh Bão vote (#voteStorm) trỏ tới đây.
+ • Gồm 3 phần: [ia.1] cụm tiêu đề sticky · [ia.2] cover gooey · [ia.3] các khối hạng mục (mỗi khối: tiêu đề + mô tả căn giữa + lưới thẻ — Figma 6097:18835).
+ • JS: initImpactCover() trong js/wy-sections.js (WYSections.init() tự gọi) — CHỈ lo [ia.1] + [ia.2]. [ia.3] là HTML render bằng vòng lặp Razor/API; initNomineeList()
+   (nominee-list.js) chỉ thêm hiệu ứng rê nút mũi tên trên thẻ + thanh chọn hạng mục [VIEW: CategoryFilter].
+ • CSS: css/wy-awards.css (bản gốc) + hero-trophy.css (bố cục hạng mục / thẻ đề cử mới, ghi đè). Ảnh: assets/impact/ · assets/nominee/ (tải từ Figma).
+ ===================================================================================================== -->
+<section class="frame ia" id="de-cu" aria-labelledby="iaTitle" data-cf-group="WeYoung Impact Awards">
+  <!-- [ia.1] CỤM TIÊU ĐỀ — div.ia-stk > div.ia-head (sticky, cao 0 nên không chiếm chỗ)
+   • Lúc đầu: chữ "Impact Awards" (rộng 413px) + đoạn mô tả, nằm giữa vòng tròn lớn của cover.
+   • Cuộn xuống: dính lại trên cùng, thu nhỏ còn rộng 187px (--ia-sw), đoạn mô tả mờ dần rồi ẩn. JS ghi --ia-y / --ia-s / --ia-d lên section.
+   • Chữ tiêu đề là ẢNH render sẵn từ Figma (assets/impact/impact-awards-title.webp, Layered Type) — alt giữ chữ thật cho trình đọc màn hình.
+   • DỮ LIỆU/.NET: đoạn mô tả có thể lấy từ nhóm giải (Impact). -->
+  <div class="ia-stk">
+    <div class="ia-head">
+      <h2 class="ia-title" id="iaTitle"><img src="assets/impact/impact-awards-title.webp" alt="Impact Awards" loading="lazy" decoding="async" /></h2>
+      <!-- [pa-1.9.1] khoảng trắng trước <br>: desktop không đổi; điện thoại ẩn <br> → chữ tự ngắt dòng theo bề ngang cụm (280px) -->
+      <p class="ia-desc">Những người trẻ <br />đóng góp cho cộng đồng, mang tinh thần kiến tạo <br />và trách nhiệm với đất nước.</p>
+    </div>
+  </div>
+  <!-- /[ia.1] -->
+
+  <!-- [ia.2] COVER GOOEY — div.ia-cover > canvas.ia-goo
+   • Canvas TRỐNG, JS vẽ: 15 vòng tròn theo bố cục Figma (frame "Gooey (move circles inside)"), tự trôi ngẫu nhiên, chạm nhau thì dính (gooey);
+     rê chuột tới đâu các vòng ở đó tách ra; vòng lớn bao cụm tiêu đề chỉ nhúc nhích nhẹ theo chuột, các vòng khác hạn chế đè vào nó.
+     Cuộn xuống: cả cụm bị hất lên trên theo quán tính rồi ra khỏi khối (chỉ còn tiêu đề sticky); cuộn ngược lên thì rơi về chỗ cũ.
+   • Hiệu ứng viền xanh dương → xanh lá, lòng trong suốt = shader "Gooey Glow" của Figma (WebGPU; máy không có WebGPU dùng bản WebGL2 cùng thuật toán).
+   • Không có dữ liệu. -->
+  <div class="ia-cover" aria-hidden="true"><canvas class="ia-goo"></canvas></div>
+  <!-- /[ia.2] -->
+
+  <!-- [ia.3] CÁC KHỐI HẠNG MỤC — div.ia-cat#hm-<mã> (Partial _ImpactCategory.cshtml; lặp theo hạng mục của nhóm Impact) — Figma 6097:18835
+   • Mỗi khối: .ia-ch > .ia-ct (h3 tên hạng mục + p mô tả + nút a.ia-btn "Xem toàn bộ đề cử" — căn giữa, rộng 600) · .ia-grid (thẻ đề cử).
+     Thanh chọn hạng mục [VIEW: CategoryFilter] tự đọc các khối này (id + h3) → id phải duy nhất; muốn tên trong danh sách khác h3 thì thêm data-name.
+   • Nút a.ia-btn.ft-vote "Xem toàn bộ đề cử" (Figma 6784:19974) = CÙNG COMPONENT nút "Danh sách winner" ở footer (giữ nguyên 3 span .ftv-p · .ftv-c > i.ftv-ic
+     · .ftv-t): nghỉ = viên trắng; rê / Tab / giữ → mũi tên tách thành nút tròn bên trái, nối cổ goo, cả cụm xanh --g (JS initFooter tự gắn cho mọi .ft-vote).
+     DỮ LIỆU/.NET: href = trang toàn bộ đề cử của hạng mục (đang để href="#" giữ chỗ: JS initNomineeList chặn không cho nhảy về đầu trang).
+   • Thẻ đề cử article.ni (Partial _NomineeItem.cshtml) — Figma 6817:20086: ảnh vuông .ni-th (bo 24, điện thoại 20, viền đen 10%) có hàng nút đè đáy ảnh;
+     dưới ảnh: tên .ni-nm + mô tả .ni-ds (tối đa 2 dòng, dư thì "…").
+     – span.ni-ph[data-wy-open] > img.ni-av: rê chuột vào ảnh → ảnh phóng to; BẤM ẢNH = bấm nút ↗ (mở chi tiết). data-photo = ảnh lớn cho popup.
+     – hàng nút .ni-act = nút số phiếu .ni-vote + cổ goo .ni-gn (ảnh, chỉ hiện khi không có JS) + nút mũi tên .ni-go; nền trắng, viền đen 10% chạy theo cả cổ nối;
+       cổ nối mảnh như cụm nav (2 nút cách 6px, cổ dày 22.5% chiều cao nút).
+     – button.ni-vote[data-vote-id]: tim + số phiếu .ni-vc. BÊN DỮ LIỆU tự bắt click (gọi API bình chọn). Rê chuột: KHÔNG đổi gì.
+       Đã bình chọn: thêm class "is-voted" + disabled (tim + số mờ đi).
+     – button.ni-go[data-wy-open="#pop-N"]: mở popup chi tiết đề cử [VIEW: NomineeDetail] (JS initNomineeDetail tự bắt click). Rê chuột / Tab: nút chuyển xanh --g, nút số phiếu
+       dạt sang trái 5px, cổ goo giãn theo — như nav pill / nút mạng xã hội (frontend-kit docs/07; JS initNomineeList, màng goo gooMembrane).
+     – Sau này có TRANG chi tiết riêng: đổi span.ni-ph thành a.ni-ph[href] và nút ↗ thành a.ni-go[href] (bỏ data-wy-open), CSS giữ nguyên.
+   • DỮ LIỆU/.NET: mã + tên + mô tả hạng mục, danh sách đề cử (ảnh, tên, mô tả, số phiếu, đã bình chọn hay chưa). Dưới đây là dữ liệu mẫu theo Figma.
+     Số thẻ mẫu: Thanh niên kiến quốc, Khí Chất Thế Hệ, các hạng mục thương hiệu: 3 · WeYoung Icon, WeYoung Artist: 5 · Fandom, FanMeeting, Solo Concert,
+     Viral Hit, Hit Maker, Young Slang: 1. Số thật bao nhiêu cũng được.
+   • Lưới: thẻ rộng 280, tối đa 3 thẻ / hàng (điện thoại: 2 thẻ / hàng, giãn theo màn), LUÔN CĂN GIỮA: hàng thiếu thẻ nằm giữa (5 thẻ = 3 + 2, 3 thẻ trên điện thoại = 2 + 1). -->
+  <!-- Hạng mục 1: Thanh niên kiến quốc -->
+  <div class="ia-cat" id="hm-tnkq">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Thanh niên kiến quốc</h3>
+        <p>Vinh danh những cá nhân, nhóm người trẻ chủ động giải quyết những vấn đề thực tiễn trong công việc, nghiên cứu khoa học hoặc hoạt động cộng đồng. Họ khởi xướng, kiên trì theo đuổi, tạo ra kết quả đo lường được và truyền cảm hứng để người khác cùng thực hiện.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="tnkq-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="tnkq-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="tnkq-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 2: Khí Chất Thế Hệ -->
+  <div class="ia-cat" id="hm-kcth">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Khí Chất Thế Hệ</h3>
+        <p>Vinh danh những gương mặt học sinh, sinh viên và học viên sau đại học tiêu biểu hội tụ năng lượng nhiệt huyết, bản lĩnh và sức ảnh hưởng tích cực tại các cơ sở giáo dục trên cả nước. Bên cạnh thành tích học tập, nghiên cứu và rèn luyện, họ còn gắn kết, truyền cảm hứng và dẫn dắt cộng đồng bằng hành động thiết thực.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="kcth-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="kcth-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="kcth-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+  <!-- /[ia.3] -->
+</section>
+<!-- /[VIEW: ImpactAwards] -->
+
+<!-- =====================================================================================================
+ [VIEW: CultureTrendAwards] KHỐI ĐỀ CỬ "CULTURE & TREND AWARDS" — section.frame.ia.ia--ca#culture-trend (pa-1.6.3; Figma 4348:8782 cho cụm tiêu đề)
+ • NHÂN BẢN NGUYÊN khối [VIEW: ImpactAwards] (cùng cấu trúc, cùng CSS pa-impact.css, cùng JS initImpactCover: cover gooey + tiêu đề sticky + hiện chữ / nút).
+ • Khác: cụm tiêu đề = chữ "Culture & Trends Awards" 20 SVG (assets/culture/, mỗi chữ 1 ảnh đặt theo % của khung 340×312 — CSS .ia-title--ca;
+   Figma 4583:12997, bản có chữ "s" của Trends = ca-s2) + mô tả theo Figma.
+ • id hạng mục: hm-ca-<mã> · data-vote-id: ca-<mã>-NN (tránh trùng với khối Impact). DỮ LIỆU/.NET: thay hạng mục + đề cử thật của nhóm Culture & Trend.
+ ===================================================================================================== -->
+<section class="frame ia ia--ca" id="culture-trend" aria-labelledby="caTitle" data-cf-group="WeYoung Culture &amp; Trends Awards">
+  <!-- [ia.1] CỤM TIÊU ĐỀ — div.ia-stk > div.ia-head (sticky, cao 0 nên không chiếm chỗ)
+   • Lúc đầu: chữ "Impact Awards" (rộng 413px) + đoạn mô tả, nằm giữa vòng tròn lớn của cover.
+   • Cuộn xuống: dính lại trên cùng, thu nhỏ còn rộng 187px (--ia-sw), đoạn mô tả mờ dần rồi ẩn. JS ghi --ia-y / --ia-s / --ia-d lên section.
+   • Chữ tiêu đề là ẢNH render sẵn từ Figma (assets/impact/impact-awards-title.webp, Layered Type) — alt giữ chữ thật cho trình đọc màn hình.
+   • DỮ LIỆU/.NET: đoạn mô tả có thể lấy từ nhóm giải (Impact). -->
+  <div class="ia-stk">
+    <div class="ia-head">
+      <h2 class="ia-title ia-title--ca" id="caTitle" aria-label="Culture &amp; Trends Awards">
+        <img class="ca-c" src="assets/culture/c.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-u1" src="assets/culture/u1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-l" src="assets/culture/l.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-t1" src="assets/culture/t1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-u2" src="assets/culture/u2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-r1" src="assets/culture/r1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-e1" src="assets/culture/e1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-amp" src="assets/culture/amp.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-t2" src="assets/culture/t2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-r2" src="assets/culture/r2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-e2" src="assets/culture/e2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-n" src="assets/culture/n.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-d1" src="assets/culture/d1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-s2" src="assets/culture/s2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-a1" src="assets/culture/a1.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-w" src="assets/culture/w.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-a2" src="assets/culture/a2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-r3" src="assets/culture/r3.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-d2" src="assets/culture/d2.svg" alt="" loading="lazy" decoding="async" />
+        <img class="ca-s" src="assets/culture/s.svg" alt="" loading="lazy" decoding="async" />
+      </h2>
+      <p class="ia-desc">Vinh danh những gương mặt trẻ, nghệ sĩ, fandom, xu hướng và thương hiệu định hình văn hóa giới trẻ Việt. Từ các tân binh bứt phá đến những biểu tượng làm nên năm 2026.</p>
+    </div>
+  </div>
+  <!-- /[ia.1] -->
+
+  <!-- [ia.2] COVER GOOEY — div.ia-cover > canvas.ia-goo
+   • Canvas TRỐNG, JS vẽ: 15 vòng tròn theo bố cục Figma (frame "Gooey (move circles inside)"), tự trôi ngẫu nhiên, chạm nhau thì dính (gooey);
+     rê chuột tới đâu các vòng ở đó tách ra; vòng lớn bao cụm tiêu đề chỉ nhúc nhích nhẹ theo chuột, các vòng khác hạn chế đè vào nó.
+     Cuộn xuống: cả cụm bị hất lên trên theo quán tính rồi ra khỏi khối (chỉ còn tiêu đề sticky); cuộn ngược lên thì rơi về chỗ cũ.
+   • Hiệu ứng viền xanh dương → xanh lá, lòng trong suốt = shader "Gooey Glow" của Figma (WebGPU; máy không có WebGPU dùng bản WebGL2 cùng thuật toán).
+   • Không có dữ liệu. -->
+  <div class="ia-cover" aria-hidden="true"><canvas class="ia-goo"></canvas></div>
+  <!-- /[ia.2] -->
+
+  <!-- [ia.3] CÁC KHỐI HẠNG MỤC — Figma 6097:20733. Cấu trúc + quy ước GIỐNG HỆT khối Impact ở trên (div.ia-cat#hm-ca-<mã>, thẻ article.ni).
+   • id hạng mục: hm-ca-<mã> · data-vote-id: ca-<mã>-NN (tránh trùng với khối Impact). DỮ LIỆU/.NET: thay hạng mục + đề cử thật của nhóm Culture & Trend. -->
+  <!-- Hạng mục 1: WeYoung Icon -->
+  <div class="ia-cat" id="hm-ca-icon">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>WeYoung Icon</h3>
+        <p>Vinh danh những cá nhân trẻ dám chọn lối đi riêng và tạo được dấu ấn trong lĩnh vực mình theo đuổi, từ thể thao, học thuật, khởi nghiệp đến sáng tạo nội dung. Kiên định với đam mê, họ dần khẳng định vị thế và trở thành lý do để nhiều người trẻ khác dám bắt đầu.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-icon-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-icon-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-icon-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-icon-04" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-icon-05" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 2: WeYoung Artist -->
+  <div class="ia-cat" id="hm-ca-artist">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>WeYoung Artist</h3>
+        <p>Vinh danh những nghệ sĩ trẻ có cú bứt phá trong năm, từ màn trình diễn ấn tượng, sản phẩm gây tiếng vang đến những lần dám thử khác đi để làm mới chính mình. Bằng tài năng, cá tính và sức hút với khán giả trẻ, họ là gương mặt tiêu biểu của thế hệ nghệ sĩ mới.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-artist-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-artist-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-artist-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-artist-04" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-artist-05" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 3: Best Fandom Forever -->
+  <div class="ia-cat" id="hm-ca-fandom">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Best Fandom Forever</h3>
+        <p>Vinh danh những fandom chính thức của nghệ sĩ Việt hoạt động sôi nổi, sáng tạo và văn minh trong năm. Bằng những dự án dài hơi, các fandom đang tiếp sức cho công nghiệp văn hóa, đưa nghệ sĩ và sản phẩm văn hóa Việt đến gần hơn với công chúng trong nước và khán giả quốc tế.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-fandom-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 4: Best FanMeeting Of The Year -->
+  <div class="ia-cat" id="hm-ca-fanmeeting">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Best FanMeeting Of The Year</h3>
+        <p>Vinh danh những fan meeting được đầu tư chỉn chu từ ý tưởng đến trải nghiệm, tạo nên sự kết nối gần gũi giữa nghệ sĩ và người hâm mộ. Không còn là một buổi giao lưu đơn thuần, fan meeting giờ đã là một sản phẩm giải trí đúng nghĩa trong văn hóa thần tượng Việt.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-fanmeeting-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 5: Iconic Solo Concert -->
+  <div class="ia-cat" id="hm-ca-solo-concert">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Iconic Solo Concert</h3>
+        <p>Vinh danh những concert cá nhân mang đậm màu sắc riêng của nghệ sĩ, được đầu tư bài bản về âm nhạc và trình diễn, mang đến trải nghiệm trọn vẹn cho khán giả. Mỗi concert vừa là cột mốc trong hành trình nghệ thuật, vừa là lời khẳng định sức hút của nghệ sĩ Việt, và dần thay đổi cách khán giả quốc tế nhìn thị trường giải trí Việt Nam.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-solo-concert-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 6: Viral Hit Of The Year -->
+  <div class="ia-cat" id="hm-ca-viral-hit">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Viral Hit Of The Year</h3>
+        <p>Vinh danh những ca khúc lan tỏa mạnh nhất năm, trở thành hiện tượng âm nhạc và có mặt khắp nơi trong đời sống người trẻ. Không chỉ được nghe nhiều, mỗi ca khúc còn thành trend và chất liệu sáng tạo nội dung của người trẻ.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-viral-hit-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 7: The Hit Maker Crew -->
+  <div class="ia-cat" id="hm-ca-hitmaker">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>The Hit Maker Crew</h3>
+        <p>Vinh danh những màn kết hợp giữa nghệ sĩ và đội ngũ sản xuất đã tạo nên các ca khúc nổi bật trong năm. Sự ăn ý và chất lượng giữ vững qua từng sản phẩm khiến khán giả luôn chờ lần bắt tay tiếp theo.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-hitmaker-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 8: Young Slang -->
+  <div class="ia-cat" id="hm-ca-young-slang">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Young Slang</h3>
+        <p>Vinh danh những câu nói, cụm từ được người trẻ dùng nhiều nhất trong năm. Mỗi slang cho thấy cách người trẻ quan sát, biểu đạt và kết nối với nhau, rồi dần đi vào lời ăn tiếng nói hằng ngày.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-young-slang-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 9: Best Brand Ambassador -->
+  <div class="ia-cat" id="hm-ca-ambassador">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Best Brand Ambassador</h3>
+        <p>Vinh danh những đại sứ thương hiệu có sức ảnh hưởng nổi bật với người trẻ trong năm. Bằng hình ảnh cá nhân và sự đồng điệu với giá trị nhãn hàng, họ khiến thương hiệu trở nên gần gũi, đáng tin và được người tiêu dùng trẻ đón nhận một cách tự nhiên.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-ambassador-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-ambassador-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-ambassador-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 10: Campaign Of The Generation -->
+  <div class="ia-cat" id="hm-ca-campaign">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Campaign Of The Generation</h3>
+        <p>Vinh danh những chiến dịch truyền thông chinh phục người trẻ bằng ý tưởng sáng tạo và cách triển khai cuốn hút. Không chỉ tạo hiệu ứng trên mạng xã hội, mỗi chiến dịch còn kéo cộng đồng cùng tham gia, trở thành chủ đề bàn tán rộng rãi và được người trẻ nhớ đến lâu sau đó.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-campaign-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-campaign-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-campaign-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 11: Generation Brand Of The Year -->
+  <div class="ia-cat" id="hm-ca-gen-brand">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Generation Brand Of The Year</h3>
+        <p>Vinh danh những thương hiệu đã đi vào lựa chọn, lối sống và cách người trẻ nhìn nhận bản thân. Hơn cả sản phẩm và dịch vụ, mỗi thương hiệu mang theo những giá trị khiến người trẻ thấy mình trong đó, và đồng hành cùng họ thể hiện cá tính, theo đuổi đam mê.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-gen-brand-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-gen-brand-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-gen-brand-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 12: Super App Of The Generation -->
+  <div class="ia-cat" id="hm-ca-super-app">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Super App Of The Generation</h3>
+        <p>Vinh danh những siêu ứng dụng gắn liền với nhịp sống của người trẻ. Tích hợp nhiều tiện ích trên cùng một nền tảng, mỗi ứng dụng mang đến trải nghiệm liền mạch, bắt kịp tốc độ và thói quen của người dùng trẻ, thay đổi cách họ học tập, làm việc và kết nối.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-super-app-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-super-app-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-super-app-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 13: Aura Brand Of The Generation -->
+  <div class="ia-cat" id="hm-ca-aura-brand">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Aura Brand Of The Generation</h3>
+        <p>Vinh danh những thương hiệu thời trang, làm đẹp và phong cách sống được người trẻ chọn để thể hiện bản thân. Với sản phẩm đa dạng và giàu cá tính, mỗi thương hiệu giúp họ khẳng định phong cách, khí chất và gu thẩm mỹ riêng.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-aura-brand-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-aura-brand-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-aura-brand-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 14: Vehicle Of The Generation -->
+  <div class="ia-cat" id="hm-ca-vehicle">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Vehicle Of The Generation</h3>
+        <p>Vinh danh những thương hiệu xe được người trẻ tin dùng nhờ công nghệ hiện đại, thiết kế ấn tượng và trải nghiệm hợp với lối sống năng động. Đồng hành cùng những chuyến đi đầu tiên và hành trình tự lập, mỗi chiếc xe còn là cách người trẻ thể hiện cá tính và tinh thần khám phá.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-vehicle-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-vehicle-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-vehicle-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 15: FMCG Brand Of The Generation -->
+  <div class="ia-cat" id="hm-ca-fmcg">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>FMCG Brand Of The Generation</h3>
+        <p>Vinh danh những thương hiệu FMCG đồng hành cùng thế hệ trẻ mỗi ngày bằng sản phẩm chất lượng, sự thấu hiểu nhu cầu và tiếng nói thương hiệu gần gũi. Mỗi cái tên đã trở thành một lựa chọn quen thuộc trong nếp sống của người trẻ.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-fmcg-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-fmcg-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-fmcg-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Hạng mục 16: Edu Brand Of The Generation -->
+  <div class="ia-cat" id="hm-ca-edu">
+    <div class="ia-ch">
+      <div class="ia-ct">
+        <h3>Edu Brand Of The Generation</h3>
+        <p>Vinh danh những thương hiệu giáo dục được người trẻ tin tưởng trên hành trình học tập và phát triển bản thân. Với phương pháp giảng dạy hiệu quả, chương trình thiết thực và ứng dụng công nghệ, mỗi thương hiệu giúp người học có đủ kiến thức, kỹ năng để tự tin nắm lấy cơ hội mới.</p>
+        <a class="ia-btn ft-vote" href="#"><span class="ftv-p" aria-hidden="true"></span><span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span><span class="ftv-t">Xem toàn bộ đề cử</span></a>
+      </div>
+    </div>
+    <div class="ia-grid">
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-edu-01" aria-label="Bình chọn cho CONGB &amp; Trid Minh (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết CONGB &amp; Trid Minh"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">CONGB &amp; Trid Minh</h4>
+          <p class="ni-ds">Bộ đôi đồng hành tạo nên hành trình bứt phá của CONGB trong năm 2026</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-edu-02" aria-label="Bình chọn cho Wren Evans &amp; itsnk (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết Wren Evans &amp; itsnk"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">Wren Evans &amp; itsnk</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+      <article class="ni">
+        <div class="ni-th">
+          <span class="ni-ph" data-wy-open="#pop-0"><img class="ni-av" src="assets/nominee/detail-photo.webp" data-photo="assets/nominee/detail-photo.webp" alt="" loading="lazy" decoding="async" /></span>
+          <div class="ni-act">
+            <button type="button" class="ni-vote" data-vote-id="ca-edu-03" aria-label="Bình chọn cho (D:) - The 1st Exhibition in VietNam for Quang Hùng (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="ni-vc">2.232</span></button>
+            <span class="ni-gn" aria-hidden="true"><img src="assets/nominee/gooey-v-white.svg" alt="" width="6.4" height="40" /></span>
+            <button type="button" class="ni-go" data-wy-open="#pop-0" aria-label="Xem chi tiết (D:) - The 1st Exhibition in VietNam for Quang Hùng"><img src="assets/nominee/ic-arrow.svg" alt="" width="14" height="14" /></button>
+          </div>
+        </div>
+        <div class="ni-tx">
+          <h4 class="ni-nm">(D:) - The 1st Exhibition in VietNam for Quang Hùng</h4>
+          <p class="ni-ds">Mang âm sắc dân ca Việt vươn tầm quốc tế</p>
+        </div>
+      </article>
+    </div>
+  </div>
+  <!-- /[ia.3] -->
+</section>
+<!-- /[VIEW: CultureTrendAwards] -->
+
+<!-- =====================================================================
+ [VIEW: CategoryFilter] THANH CHỌN HẠNG MỤC DÍNH ĐÁY MÀN: div.cf#cf (Partial _CategoryFilter.cshtml)
+   — Figma 4073:10559 (mặc định) · 4073:10562 (mở danh sách)
+ • VỊ TRÍ HTML: NGAY SAU khối đề cử cuối (section có data-cf-group cuối cùng), cùng cha <main>, trước footer. Viên là position: sticky:
+   dính cách đáy màn 20px suốt 2 khối đề cử, tới cuối khối thì dừng cách đáy khối 16px rồi cuộn đi cùng trang (trình duyệt tự làm,
+   không cần JS mỗi khung → không giật trên điện thoại). Không chiếm chỗ (margin âm, xem hero-trophy.css). Đặt chỗ khác thì JS tự dời về đây.
+ • Chỉ hiện khi đang cuộn trong 2 khối đề cử (từ hạng mục đầu của Impact tới hết hạng mục cuối của Culture & Trend); ra ngoài thì trượt xuống ẩn.
+ • Viên đen: icon list · tên hạng mục đang xem (tự đổi theo cuộn) · mũi tên ▲. Rê / Tab: viên xanh --g, chữ + icon đen.
+   Bấm → bảng danh sách bung LÊN TRÊN (nối viên bằng cổ goo), mũi tên lật ▼, hạng mục đang xem tô xanh; danh sách dài thì cuộn trong bảng.
+   Bấm 1 hạng mục → cuộn mượt tới khối đó, bảng thu lại. Thu lại: bấm viên, Esc (trả focus về viên), bấm ra ngoài.
+ • Danh sách do JS dựng từ các khối .ia-cat[id] (tên = h3, hoặc data-name) trong mỗi section có data-cf-group (tên nhóm = giá trị data-cf-group);
+   nhóm chưa có hạng mục nào → 1 dòng "Coming Soon". .NET chỉ cần render các khối hạng mục, không phải lặp lại danh sách ở đây.
+ • JS: initNomineeList() (nominee-list.js). CSS: hero-trophy.css. Không có JS: thanh ẩn (thuộc tính hidden), các khối vẫn đọc bình thường.
+ ===================================================================== -->
+<div class="cf" id="cf" hidden>
+  <div class="cf-pop" id="cf-pop">
+    <div class="cf-panel"><nav class="cf-list" aria-label="Danh sách hạng mục" data-lenis-prevent></nav></div>
+    <span class="cf-neck" aria-hidden="true"></span>
+  </div>
+  <button class="cf-btn" type="button" aria-expanded="false" aria-controls="cf-pop">
+    <img class="cf-ic" src="assets/nominee/ic-list.svg" alt="" width="20" height="20" />
+    <span class="cf-lbl">Chọn hạng mục</span>
+    <img class="cf-car" src="assets/nominee/ic-caret.svg" alt="" width="18" height="18" />
+  </button>
+</div>
+<!-- /[VIEW: CategoryFilter] -->
+
+<!-- =====================================================================
+ [VIEW: Footer] Footer WeYoung Winners (Figma 6195:17652 / 6195:17722)
+ • Layout và hiệu ứng zoom trong hero-trophy.css / hero-trophy.js.
+ • Màng goo cho CTA và social dùng chung WYSections.
+ ===================================================================== -->
+<footer class="frame frame--dark ft ft--winners" id="chan-trang">
+  <img class="ft-trophy" src="assets/footer/trophy.webp" alt="" loading="lazy" decoding="async" />
+  <picture class="ft-light" aria-hidden="true">
+    <source media="(max-width: 760px)" srcset="assets/footer/glow-mobile.svg" />
+    <img src="assets/footer/glow-desktop.svg" alt="" />
+  </picture>
+
+  <div class="ft-content">
+    <div class="ft-logo-slot" aria-hidden="true"></div>
+    <h2 class="ft-title">
+      <span>IMPACT</span>
+      <span class="ft-title-indent">AWARDS.</span>
+      <span>CULTURE &amp; TRENDS</span>
+      <span>AWARDS.</span>
+    </h2>
+    <div class="ft-intro">
+      <p>Từ những lần đầu dám thử đến khi trở thành biểu tượng của năm. Cùng khám phá dàn "khủng long" chiến thắng tại WeYoung 2026</p>
+      <a class="ft-vote" href="#de-cu">
+        <span class="ftv-p" aria-hidden="true"></span>
+        <span class="ftv-c" aria-hidden="true"><i class="ftv-ic"></i></span>
+        <span class="ftv-t">Danh sách winner</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="ft-meta">
+    <nav class="ft-soc" aria-label="Theo dõi WeYoung">
+      <a class="fts-i" href="#" aria-label="Facebook WeYoung"><i class="fts-ic fts-ic--fb" aria-hidden="true"></i></a>
+      <span class="fts-gn" aria-hidden="true"><img src="assets/footer/gooey.svg" alt="" /></span>
+      <a class="fts-i" href="#" aria-label="TikTok WeYoung"><i class="fts-ic fts-ic--tt" aria-hidden="true"></i></a>
+      <span class="fts-gn" aria-hidden="true"><img src="assets/footer/gooey.svg" alt="" /></span>
+      <a class="fts-i" href="#" aria-label="Threads WeYoung"><i class="fts-ic fts-ic--th" aria-hidden="true"></i></a>
+    </nav>
+    <picture class="ft-brand">
+      <source media="(max-width: 760px)" srcset="assets/footer/brand-mobile.svg" />
+      <img src="assets/footer/brand.svg" alt="WeYoung Awards 2026" />
+    </picture>
+    <p class="ft-legal">
+      <span>© Copyright 2025 Công ty cổ phần VCCorp</span>
+      <img src="assets/footer/copyright-dot.svg" alt="" width="6" height="6" />
+      <a href="#">Chính sách bảo mật</a>
+    </p>
+  </div>
+</footer>
+<!-- /[VIEW: Footer] -->
+</main>
+<!-- /[VIEW: Main] -->
+
+<!-- =====================================================================
+ [VIEW: NomineeDetail] POPUP CHI TIẾT ĐỀ CỬ: dialog.nd#pop-0 (Partial _NomineeDetail.cshtml — đặt 1 lần ở layout, ngoài mọi section)
+   — Figma 6115:21857 (máy tính: hộp trắng 1152 × 600 giữa lớp phủ đen 60%) · 6115:22134 (điện thoại ≤ 760px: trang trắng phủ kín màn)
+ • Mở: bấm nút mũi tên ↗ trên thẻ đề cử (button.ni-go[data-wy-open="#pop-0"]). Đóng: nút ✕, Esc, bấm ra lớp phủ (focus trả về nút ↗).
+   Trang nền khoá cuộn trong lúc mở; nội dung popup cuộn riêng (thanh cuộn ẩn).
+ • Cụm trên .nd-top DÍNH (sticky) suốt lúc cuộn: viên số phiếu + cổ goo + nút chia sẻ (rê nút chia sẻ: xanh --g lấn vào cổ, viên số phiếu
+   dạt trái 5px — như thẻ đề cử) · "GIẢI THƯỞNG" + tên hạng mục · nút ✕ (rê: xanh).
+ • Ảnh vệt loang (mặt nạ Figma blob-mask.svg): JS vẽ lại bằng WebGL — viền ảnh gợn sóng nhẹ, chạy quanh mép. Cuộn: chữ đẩy ảnh ép dẹp, bè ngang
+   rồi tách thành 2 giọt dạt ra 2 mép (như chất lỏng, ảnh bên trong bị kéo nhoè theo); chữ cuộn hết khỏi màn thì 2 giọt tự hợp lại như ban đầu.
+   Không có WebGL / ảnh khác tên miền không cho CORS / máy bật giảm chuyển động: ảnh tĩnh có mặt nạ, cuộn bình thường.
+ • data-fill: JS lấy dữ liệu từ thẻ vừa bấm đổ vào popup (tên .ni-nm, mô tả .ni-ds, ảnh .ni-av[data-photo] hoặc src, số phiếu .ni-vc,
+   data-vote-id, tên hạng mục h3 của khối .ia-cat). Phần bài viết .nd-body giữ nguyên (mẫu Figma).
+   DỮ LIỆU/.NET: render mỗi đề cử 1 popup riêng (#pop-<mã>, BỎ data-fill, tự điền đủ nội dung) hoặc giữ 1 popup mẫu + data-fill rồi tải
+   bài viết theo data-vote-id. button.nd-vote[data-vote-id]: bên dữ liệu bắt click (gọi API bình chọn); đã bình chọn: thêm "is-voted" + disabled.
+ • JS: initNomineeDetail() (nominee-detail.js). CSS: hero-trophy.css. Ảnh: assets/nominee/.
+ ===================================================================== -->
+<dialog class="nd" id="pop-0" aria-labelledby="nd-name-0" data-fill data-lenis-prevent>
+  <div class="nd-ov" aria-hidden="true"></div>
+  <div class="nd-box">
+    <canvas class="nd-cv" aria-hidden="true"></canvas>
+    <div class="nd-scroll" tabindex="-1">
+      <div class="nd-top">
+        <div class="nd-act">
+          <button type="button" class="nd-vote" data-vote-id="tnkq-01" aria-label="Bình chọn cho Phương Mỹ Chi (2.232 phiếu)"><img src="assets/nominee/ic-heart.svg" alt="" width="16" height="14" /><span class="nd-vc">2.232</span></button>
+          <span class="nd-gn" aria-hidden="true"><img src="assets/nominee/gooey-v50.svg" alt="" width="8" height="50" /></span>
+          <button type="button" class="nd-share" aria-label="Chia sẻ"><img src="assets/nominee/ic-share.svg" alt="" width="20" height="20" /></button>
+        </div>
+        <p class="nd-cat"><span class="nd-k">Giải thưởng</span><span class="nd-cn">Thanh niên kiến quốc</span></p>
+        <div class="nd-end"><button type="button" class="nd-x" aria-label="Đóng"><img src="assets/nominee/ic-close.svg" alt="" width="20" height="20" /></button></div>
+      </div>
+      <div class="nd-media"><img class="nd-img" src="assets/nominee/detail-photo.webp" alt="" decoding="async" /></div>
+      <div class="nd-txt">
+        <div class="nd-hd">
+          <h2 class="nd-name" id="nd-name-0">Phương Mỹ Chi</h2>
+          <p class="nd-lead">Năm 2025, Phương Mỹ Chi là một trong những đại diện nổi bật nhất của thế hệ trẻ. Từ “cô bé dân ca” của hơn một thập kỷ trước</p>
+        </div>
+        <div class="nd-body">
+          <p>Năm 2025, Phương Mỹ Chi là một trong những đại diện nổi bật nhất của thế hệ trẻ. Từ “cô bé dân ca” của hơn một thập kỷ trước, Phương Mỹ Chi đã trở thành nghệ sĩ Gen Z sở hữu sức ảnh hưởng rõ rệt, được ghi nhận bởi cả khán giả trong nước lẫn quốc tế. Hành trình của Phương Mỹ Chi trong năm vừa qua…Năm 2025, Phương Mỹ Chi là một trong những đại diện nổi bật nhất của thế hệ trẻ. Từ “cô bé dân ca” của hơn một thập kỷ trước, Phương Mỹ Chi đã trở thành nghệ sĩ Gen Z sở hữu sức ảnh hưởng rõ rệt, được ghi nhận bởi cả khán giả trong nước lẫn quốc tế. Hành trình của Phương Mỹ Chi trong năm vừa qua</p>
+          <p>Năm 2025, Phương Mỹ Chi là một trong những đại diện nổi bật nhất của thế hệ trẻ. Từ “cô bé dân ca” của hơn một thập kỷ trước, Phương Mỹ Chi đã trở thành nghệ sĩ Gen Z sở hữu sức ảnh hưởng rõ rệt, được ghi nhận bởi cả khán giả trong nước lẫn quốc tế. Hành trình của Phương Mỹ Chi trong năm vừa qua…Năm 2025, Phương Mỹ Chi là một trong những đại diện nổi bật nhất của thế hệ trẻ.</p>
+          <p>Từ “cô bé dân ca” của hơn một thập kỷ trước, Phương Mỹ Chi đã trở thành nghệ sĩ Gen Z sở hữu sức ảnh hưởng rõ rệt, được ghi nhận bởi cả khán giả trong nước lẫn quốc tế. Hành trình của Phương Mỹ Chi trong năm vừa qua…</p>
+        </div>
+      </div>
+      <div class="nd-tail" aria-hidden="true"></div>
+    </div>
+  </div>
+</dialog>
+<!-- /[VIEW: NomineeDetail] -->
+
+<!-- =====================================================================
+ [VIEW: BottomBar] THANH DƯỚI CỐ ĐỊNH trên desktop: div.wybar#wybar (Partial _BottomBar.cshtml — đặt 1 lần ở layout, ngoài mọi section)
+ • trái logo WeYoung Awards 2026 (frontend-kit icons/hero/brand.svg) · giữa "Cuộn xuống" · phải bản quyền + "Chính sách bảo mật"
+ • màu #C2C2C2; cao tối đa 32px; chữ 12px. Chỉ "Cuộn xuống" + "Chính sách bảo mật" (có chức năng) đổi xanh khi rê chuột;
+   logo + dòng bản quyền là trang trí, không đổi màu. Khoảng trống giữa các cụm để chuột xuyên xuống (vẫn rê được cúp)
+ • ≤ 900px "Cuộn xuống" đứng giữa khoảng trống logo ↔ bản quyền. Ở ≤ 760px thanh chỉ còn "Cuộn xuống" giữa đáy (logo thương hiệu và bản quyền chỉ xuất hiện trong footer).
+ • JS: initBottomBar() — "Cuộn xuống" cuộn tới section kế tiếp; người dùng vừa cuộn là "Cuộn xuống" tan đi (về hẳn đầu trang thì hiện lại).
+   Thanh đổi theme theo khối nằm dưới và ẩn khi tới footer.
+ • DỮ LIỆU/.NET: link "Chính sách bảo mật", năm bản quyền
+ ===================================================================== -->
+<div class="wybar" id="wybar">
+  <span class="wb-logo" role="img" aria-label="WeYoung Awards 2026"></span>
+  <button class="wb-cue" type="button">Cuộn xuống</button>
+  <p class="wb-copy"><span>© Copyright 2025 Công ty cổ phần VCCorp</span><i class="wb-sep" aria-hidden="true"></i><a href="#">Chính sách bảo mật</a></p>
+</div>
+<!-- /[VIEW: BottomBar] -->
+
+<!-- =====================================================================
+ [VIEW: Scripts] chỉ gọi hàm, không viết logic ở đây
+ ===================================================================== -->
+<!-- 2 script thường (defer) chạy TRƯỚC module bên dưới, đúng thứ tự: Lenis (global Lenis) → wy-sections.js (global WYSections) -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" defer></script>
+<script src="js/wy-sections.js" defer></script>
+<script type="module">
+  import { initBottomBar, initHeroNav, initHeroWords, initPageTop, initTopBar, initTrophyHero } from './js/hero-trophy.js';
+  import { initSpiralRibbon } from './js/spiral-ribbon.js';
+  import { initStoryIntro } from './js/story-intro.js';
+  import { initGooBridge } from './js/goo-bridge.js';
+  import { initSmoothScroll } from './js/smooth-scroll.js';
+  import { initNomineeList } from './js/nominee-list.js';
+  import { initNomineeDetail } from './js/nominee-detail.js';
+  import { initFooterTrophy } from './js/footer-trophy.js';
+  import { initPressHold } from './js/press-hold.js';
+  const S = window.WYSections, loader = document.getElementById('wy-loader');
+  if (loader && (!S || /[?&]loader=0\b/.test(location.search))) loader.remove();   // ?loader=0: bỏ màn loading (khi phát triển)
+  const lenis = initSmoothScroll();                                                    // cuộn mượt (window.WYLenis)
+  const revealed = S ? S.revealed : Promise.resolve();                                 // màn loading đã tan
+  // mở màn sau loading: "WeYoung" gõ (trái → phải) → cúp tự quét (đợi words.typed) → quét xong mới gõ "Winners"
+  const words = initHeroWords('#hero-trophy');
+  const hero = initTrophyHero({ el: '#hero-trophy', model: 'assets/models/trophy-hero.glb', introAfter: Promise.all([revealed, words.typed]) });
+  S?.initLoader({ waitFor: hero });                                                    // loading đợi cúp 3D dựng xong + font + trang tải xong
+  S?.init({ lenis, footerBubbles: false });                                                                  // Impact + Culture & Trend + footer + chữ hiện dần
+  initPageTop('.ht-home');
+  initHeroNav('#hnav');
+  initTopBar('#wytop');                                                                // cụm trên cố định: đổi theme theo nền
+  initBottomBar('#wybar');
+  Promise.allSettled([hero, revealed]).then(() => words.play(hero));                   // bắt đầu chuỗi khi cúp dựng xong + hết màn loading
+  if (loader?.isConnected) revealed.then(() => document.querySelector('.wy-hero-logo')?.replay?.());   // logo Wy26 gõ lại (lần đầu bị loading che)
+  initSpiralRibbon({ el: '#hero-trophy', section: '#wy-s2' });
+  initStoryIntro({ el: '#hero-trophy', section: '#wy-s3', bridge: '#wy-gb' });          // section 3: storytelling 4 khung (cúp · chữ · quầng xanh)
+  initGooBridge({ el: '#hero-trophy', section: '#wy-gb', next: '#de-cu' });          // vòng gooey nối section 3 → section 4 (Impact Awards)
+  initNomineeList({ filter: '#cf', sections: '[data-cf-group]' });                    // thẻ đề cử (rê nút ↗) + thanh chọn hạng mục cố định đáy màn
+  initFooterTrophy({ el: '.ft--winners', model: 'assets/models/trophy-footer.glb' });          // cúp 3D ở footer (ảnh trophy.webp làm dự phòng): lơ lửng + kéo xoay quanh trục
+  initPressHold();                                                                     // điện thoại: hover desktop → giữ ngón tay
+  initNomineeDetail({ el: '.nd' });                                                     // popup chi tiết đề cử (nút ↗ [data-wy-open]): ảnh thể lỏng WebGL
+</script>
+<!-- /[VIEW: Scripts] -->
+</body>
+</html>

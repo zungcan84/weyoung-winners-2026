@@ -1,0 +1,216 @@
+/* =====================================================================================================
+   wy-footer.css — các THÀNH PHẦN dùng chung của footer (bố cục footer + màu nằm ở hero-trophy.css, mục [VIEW: Footer]):
+     1. Nút viên có màng goo a.ft-vote (.ftv-p viên · .ftv-c nút tròn chứa icon · .ftv-t chữ) — dùng cho "Danh sách winner" ở footer
+        và nút "Xem toàn bộ đề cử" của từng hạng mục (hero-trophy.css chỉnh cỡ / icon riêng cho từng chỗ).
+     2. 3 nút mạng xã hội nav.ft-soc (.fts-i nút · .fts-ic icon · .fts-gn cổ nối khi chưa có JS).
+     3. Lớp màng goo svg.ftg-layer (JS gooMembrane trong initFooter, wy-sections.js): .ftg-fill (viên), .ftg-stop (cổ nối).
+   (Bố cục footer cũ — chữ động "WeYoung 2026", thông điệp 2 dòng, bọt khí đáy — đã bỏ cùng footer cũ.)
+   ===================================================================================================== */
+
+/* ---------- 1. nút viên có màng goo (a.ft-vote) ----------
+   Rê chuột (.is-on — JS): nút tròn tách ra bên trái, khe nhỏ nối cổ gooey; viên chữ co lại. Cả cụm giữ tâm cũ.
+   Không JS: nền vẽ bằng .ftv-p, không có hiệu ứng rê. Có JS (.has-membrane): nền do svg.ftg-layer vẽ, .ftv-p / .ftv-c chỉ là khung để đo. */
+.ft-vote {
+  --ftg: var(--g);
+  --ftv-ease: cubic-bezier(0.3, 1.3, 0.5, 1); /* bung: có nảy */
+  --ftv-dur: 0.55s;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: block;
+  width: 180px;
+  height: 54px;
+  color: #000;
+  font-size: 14px;
+  line-height: 17.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 27px;
+  transition: color 0.2s;
+}
+.ft-vote.is-on {
+  --ftg: #000;
+  --ftv-ease: cubic-bezier(0.3, 1.3, 0.5, 1);
+  color: var(--g);
+}
+.ft-vote:not(.is-on) {
+  --ftv-ease: cubic-bezier(0.5, 0, 0.3, 1.15); /* thu: hút về nhanh, chạm nhẹ */
+  --ftv-dur: 0.45s;
+}
+.ftv-p,
+.ftv-c,
+.ftv-t {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  translate: 0 0;
+  transition: translate var(--ftv-dur) var(--ftv-ease), width var(--ftv-dur) var(--ftv-ease), background-color 0.2s;
+}
+.ftv-p {
+  left: 0;
+  width: 180px;
+  height: 54px;
+  border-radius: 27px;
+  background: var(--ftg);
+}
+.ftv-c {
+  left: 8px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+/* icon tô theo màu chữ (mask); ảnh icon do từng chỗ dùng tự đặt (hero-trophy.css: mũi tên footer / mũi tên hạng mục) */
+.ftv-ic {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+}
+.ftv-t {
+  left: 56px;
+  top: 18px;
+}
+.ft-vote.has-membrane .ftv-p {
+  background: transparent;
+}
+.ft-vote.is-on .ftv-c {
+  translate: -21.15px 0;
+}
+.ft-vote.is-on .ftv-p {
+  translate: 45.15px 0;
+  width: 148px;
+}
+.ft-vote.is-on .ftv-t {
+  translate: 13.15px 0;
+}
+.ft-vote:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 4px;
+}
+
+/* ---------- 2. 3 nút mạng xã hội ---------- */
+.ft-soc {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.fts-i {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 63px;
+  height: 63px;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  translate: 0 0;
+  transition: translate 0.22s ease, color 0.18s;
+}
+.ft-soc.has-membrane .fts-i {
+  background: transparent;
+}
+/* rê: logo xanh */
+.fts-i.is-hi {
+  color: var(--g);
+}
+/* logo = mask của ảnh SVG Figma, tô bằng màu chữ của nút */
+.fts-ic {
+  display: block;
+  width: 30.24px;
+  height: 30.24px;
+  background: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+.fts-ic--fb {
+  -webkit-mask-image: url("../assets/footer/facebook.svg");
+  mask-image: url("../assets/footer/facebook.svg");
+}
+.fts-ic--tt {
+  -webkit-mask-image: url("../assets/footer/tiktok.svg");
+  mask-image: url("../assets/footer/tiktok.svg");
+}
+.fts-ic--th {
+  -webkit-mask-image: url("../assets/footer/threads.svg");
+  mask-image: url("../assets/footer/threads.svg");
+}
+.fts-i.is-hi::after {
+  /* vùng rê rộng thêm 5px — nút bên cạnh dạt ra không làm mất trạng thái rê */
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  content: "";
+}
+.fts-i:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 3px;
+}
+/* cổ nối gooey giữa 2 nút — chỉ dùng khi chưa có JS */
+.fts-gn {
+  position: relative;
+  flex: none;
+  width: 12.6px;
+  height: 63px;
+  margin: 0 -3.78px;
+}
+.fts-gn img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.ft-soc.has-membrane .fts-gn {
+  visibility: hidden;
+}
+
+/* ---------- 3. màng goo (JS gooMembrane) — cùng bộ lọc #hn-goo với thanh điều hướng ---------- */
+.ftg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ftg-fill {
+  fill: var(--ftg, #fff);
+  transition: fill 0.2s;
+}
+.ftg-stop {
+  stop-color: var(--ftg, #fff);
+  transition: stop-color 0.2s;
+}
+.ft-soc .ftg-fill {
+  fill: #fff;
+}
+.ft-soc .ftg-stop {
+  stop-color: #fff;
+}
+.ft-soc .ftg-fill.is-hi {
+  fill: #000;
+}
+.ft-soc .ftg-stop.is-hi {
+  stop-color: #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftv-p,
+  .ftv-c,
+  .ftv-t,
+  .fts-i,
+  .ftg-fill,
+  .ftg-stop {
+    transition-duration: 0s !important;
+  }
+}

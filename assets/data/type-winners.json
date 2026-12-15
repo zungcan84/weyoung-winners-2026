@@ -1,0 +1,228 @@
+{
+ "text": "Winners",
+ "align": "center",
+ "tracking": 36,
+ "lineHeight": 146,
+ "fit": true,
+ "margin": 6,
+ "size": 3000,
+ "jitRot": 0,
+ "jitY": 30,
+ "jitScale": 0,
+ "seed": 701,
+ "widthScale": 0.41,
+ "keepOrder": false,
+ "minStep": 14.5,
+ "glyphSet": "flat",
+ "slant": 0,
+ "xScale": 96,
+ "join": "round",
+ "layers": [
+  {
+   "on": true,
+   "width": 11,
+   "style": "solid",
+   "dash": 10,
+   "gap": 10,
+   "cap": "round",
+   "flow": 0,
+   "name": "1 · Nét liền (trên cùng)"
+  },
+  {
+   "on": true,
+   "width": 39.5,
+   "style": "dotted",
+   "dash": 0,
+   "gap": 15.5,
+   "cap": "round",
+   "flow": 5,
+   "name": "2 · Chấm"
+  },
+  {
+   "on": true,
+   "width": 56.4,
+   "style": "dashed",
+   "dash": 10.7,
+   "gap": 10,
+   "cap": "round",
+   "flow": 5,
+   "name": "3 · Gạch"
+  },
+  {
+   "on": true,
+   "width": 65.1,
+   "style": "dotted",
+   "dash": 0,
+   "gap": 1,
+   "cap": "round",
+   "flow": 5,
+   "name": "4 · Chấm"
+  },
+  {
+   "on": true,
+   "width": 73.8,
+   "style": "dashed",
+   "dash": 9.3,
+   "gap": 23,
+   "cap": "round",
+   "flow": 5,
+   "name": "5 · Gạch (dưới cùng)"
+  }
+ ],
+ "palette": [
+  "#805f52",
+  "#85a3ff",
+  "#0f0f0f",
+  "#e2dae2",
+  "#18e265",
+  "#2d22ce"
+ ],
+ "combos": [
+  [
+   1,
+   4,
+   2,
+   0,
+   5
+  ],
+  [
+   4,
+   3,
+   2,
+   0,
+   1
+  ],
+  [
+   5,
+   3,
+   1,
+   2,
+   4
+  ],
+  [
+   1,
+   3,
+   4,
+   0,
+   5
+  ],
+  [
+   0,
+   3,
+   4,
+   2,
+   5
+  ],
+  [
+   1,
+   2,
+   4,
+   3,
+   5
+  ]
+ ],
+ "assign": "random",
+ "strict": false,
+ "bg": "#ffffff",
+ "transparent": true,
+ "order": "letter",
+ "breathAmp": 0.38,
+ "breathSpeed": 0.63,
+ "letterPhase": 0.09,
+ "layerPhase": 0,
+ "breathShape": "sin",
+ "introDur": 2.05,
+ "bounce": 0.11,
+ "layerDelay": 0.335,
+ "introFrom": "bottom",
+ "glide": 7,
+ "cps": 6,
+ "W": 3198,
+ "H": 2000,
+ "overrides": [
+  5,
+  1,
+  5,
+  1,
+  5,
+  2,
+  0
+ ],
+ "caseMode": "asis",
+ "mono": "off",
+ "goo": true,
+ "gooAmt": 4,
+ "gooThr": 0.49,
+ "gooKeep": false,
+ "kern": true,
+ "kernAmt": 70,
+ "kernPairs": "Yo -27, We -4, YO -15, EY -15, PA -15, CT -15, eY -12, mp 8, Im 16, X2 4, X3 12, re -12, Aw -16, ng -4, rs -48, Wi -4",
+ "spaceW": 0,
+ "dashFade": 16,
+ "dashAnchor": true,
+ "lagMul": 1,
+ "speedMul": 1,
+ "xforms": [
+  {
+   "dx": -31.197,
+   "dy": 3.31,
+   "r": 0,
+   "s": 1
+  },
+  {
+   "dx": -19.124,
+   "dy": 5.522,
+   "r": 0,
+   "s": 1
+  },
+  {
+   "dx": -12.882,
+   "dy": -7.056,
+   "r": 0,
+   "s": 0.863
+  },
+  {
+   "dx": -12.747,
+   "dy": -19.307,
+   "r": 0,
+   "s": 1
+  },
+  {
+   "dx": -1.093,
+   "dy": 17.576,
+   "r": 0,
+   "s": 1.1382
+  },
+  {
+   "dx": 8.089,
+   "dy": -4.126,
+   "r": 0,
+   "s": 0.8702
+  },
+  {
+   "dx": 31.197,
+   "dy": 40.354,
+   "r": 0,
+   "s": 1
+  }
+ ],
+ "lcols": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "stack": [
+  {
+   "id": "text",
+   "name": "Chữ",
+   "vis": true
+  }
+ ],
+ "olB": 0.5,
+ "olW": 2,
+ "indexOffset": 8
+}

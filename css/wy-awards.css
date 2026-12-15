@@ -1,0 +1,455 @@
+/* wy-awards.css = pa-impact.css (đã bỏ các rule không còn phần tử nào dùng) — dùng chung cho CẢ 2 khối Impact Awards (#de-cu) và Culture & Trend Awards (#culture-trend, .ia--ca).
+   Không tách thành 2 file: các rule mobile ở cuối file (.frame.ia.ia--ca) phải đứng SAU rule desktop của Culture để thắng (cùng độ ưu tiên). */
+/* =====================================================================================================
+   pa-impact.css — [pa-0.9.0] KHỐI #de-cu GIAI ĐOẠN 2 "IMPACT AWARDS" (Figma 4348:12658)
+   Nhúng SAU style.css + pa-hero.css. Không sửa style.css.
+   Gồm: cover gooey (.ia-cover + canvas .ia-goo do JS vẽ) · cụm tiêu đề sticky (.ia-stk > .ia-head) · khối hạng mục (.ia-cat)
+        · thẻ đề cử (.ni) · nút bình chọn (.ni-vote / .ni-vote.is-voted).
+   JS: WY26.initImpactCover() (pa-wy26.js) chỉ lo cover + tiêu đề sticky; phần hạng mục / thẻ là HTML + CSS thuần.
+   Biến JS ghi lên .ia: --ia-y (vị trí dọc cụm tiêu đề, px) · --ia-s (tỉ lệ thu nhỏ) · --ia-d (độ rõ đoạn mô tả).
+   Biến chỉnh tay (đọc bởi JS): --ia-top0 (tiêu đề cách đỉnh cover lúc đầu) · --ia-stk (đỉnh lúc sticky) · --ia-sw (bề ngang lúc sticky)
+     · --ia-gpad (canvas gooey tràn ra ngoài cover mỗi phía).
+   Tiêu đề KHÔNG có nền phía sau (cả lúc đầu lẫn lúc sticky) — theo yêu cầu người dùng (pa-0.9.1).
+   ===================================================================================================== */
+.frame.ia {
+  --ia-px: 140px;          /* lề trái/phải khối hạng mục (Figma 140) */
+  --ia-cw: 1156px;         /* bề ngang nội dung (Figma 1436 − 2×140) */
+  --ia-tw: 413.333px;      /* bề ngang tiêu đề lúc đầu (Figma) */
+  --ia-sw: 187px;          /* bề ngang tiêu đề lúc sticky (yêu cầu) */
+  --ia-top0: 98px;         /* đỉnh cụm tiêu đề trong cover (Figma) */
+  --ia-stk: 24px;          /* đỉnh cụm tiêu đề khi dính trên cùng (ngang hàng thanh nav) */
+  --ia-coverh: 600px;      /* cao cover (Figma) */
+  --ia-gpad: 140px;        /* canvas gooey tràn ra ngoài cover mỗi phía */
+  /* [pa-1.6.4] bật lại nền chấm chung của project (.frame trong style.css: chấm 1px, lưới 7px) cho khối Impact + Culture & Trend.
+     Chấm nằm dưới lớp gooey (canvas trong suốt) và dưới thẻ đề cử (nền trắng). */
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+  overflow: visible;       /* .frame gốc là hidden → biến khung thành vùng cuộn, làm hỏng sticky. clip-path của .frame vẫn cắt bo góc. */
+  padding: 0;
+}
+
+/* ---------- cover: canvas gooey phủ kín ---------- */
+.ia-cover {
+  position: relative;
+  height: var(--ia-coverh);
+  touch-action: pan-y;
+  /* [pa-1.2.0] cắt phần canvas tràn NGANG (khung đã cắt bằng clip-path nên nhìn không đổi). Trước đây phần tràn phải làm điện thoại
+     nới layout rộng hơn màn hình (390 → 486px) → các phần cố định (#hnav, thẻ Bão vote) bị đẩy ra ngoài. clip (không phải hidden):
+     không tạo vùng cuộn → không ảnh hưởng tiêu đề sticky; chiều dọc vẫn tràn như cũ. */
+  overflow-x: clip;
+}
+/* canvas rộng hơn cover --ia-gpad mỗi phía (JS vẽ lệch theo) → vòng tròn sát mép cover không bị shader "san phẳng" ở mép canvas.
+   Phần tràn trên/trái/phải bị bo góc của khung cắt; phần tràn dưới nằm SAU khối hạng mục (.ia-cat có z-index 1). */
+.ia-goo {
+  position: absolute;
+  left: calc(-1 * var(--ia-gpad));
+  top: calc(-1 * var(--ia-gpad));
+  width: calc(100% + 2 * var(--ia-gpad));
+  height: calc(100% + 2 * var(--ia-gpad));
+  display: block;
+  pointer-events: none;
+}
+
+/* ---------- cụm tiêu đề: sticky (cao 0, không chiếm chỗ) — JS đặt --ia-y / --ia-s / --ia-d ---------- */
+.ia-stk {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.ia-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--ia-tw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transform: translate(-50%, var(--ia-y, var(--ia-top0))) scale(var(--ia-s, 1));
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.ia-title {
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 413.333 / 220;
+  position: relative;
+  overflow: hidden;
+}
+/* ảnh chữ Layered Type tải từ Figma (2000×3000) — cắt đúng vị trí như khung Figma */
+.ia-title img {
+  position: absolute;
+  left: -3.08%;
+  top: -127.25%;
+  width: 103.02%;
+  height: 290.33%;
+  max-width: none;
+  display: block;
+}
+.ia-desc {
+  margin: 0;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  color: #000;
+  opacity: var(--ia-d, 1);
+  text-wrap: pretty;
+}
+
+/* ---------- khối hạng mục ---------- */
+.ia-cat {
+  position: relative;
+  z-index: 1;              /* nằm trên phần canvas gooey tràn xuống */
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--ia-cw) + 2 * var(--ia-px));
+  margin: 0 auto;
+  padding: 100px var(--ia-px) 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.ia-cat:last-child {
+  padding-bottom: 100px;
+}
+/* [mobile-perf] khối hạng mục xa khung nhìn: trình duyệt bỏ qua layout / vẽ / layerize phần ruột (content-visibility: auto).
+   Trang có 18 khối hạng mục + thẻ đề cử; trước đây mỗi khung có hiệu ứng (chữ hiện dần, gooey…) trình duyệt phải layerize lại CẢ trang
+   → điện thoại giật ở đoạn Impact Awards. Khối bị bỏ qua giữ đúng chiều cao đo lần gần nhất (contain-intrinsic-size: auto …) → trang không
+   đổi chiều cao. Chỉ bật khi JS gắn html.wy-cv (initOffscreenSkip, wy-sections.js) — sau khi trang tải xong và mọi khối đã có cỡ ghi nhớ. */
+.ia-cat {
+  contain-intrinsic-size: auto 1000px;
+}
+html.wy-cv .ia-cat {
+  content-visibility: auto;
+}
+.ia-ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.ia-ct {
+  width: 472px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #000;
+}
+.ia-ct h3 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.8px;
+}
+.ia-ct p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.6;
+}
+.ia-cnt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.56px;
+  white-space: nowrap;
+}
+.ia-cnt img {
+  display: block;
+  width: 38.448px;
+  height: 24px;
+}
+.ia-cnt span {
+  display: flex;
+  gap: 4px;
+}
+.ia-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 25px;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 17.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.ia-btn:hover {
+  background: #18e265;
+  color: #000;
+}
+
+/* ---------- lưới thẻ đề cử (3 cột × gap 40 như Figma; các thẻ cùng hàng cao bằng nhau) ---------- */
+.ia-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+
+/* thẻ: avatar tròn 100px nằm giữa mép trái của thân trắng (nửa trái avatar lòi ra ngoài) */
+.ni {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.ni-th {
+  position: relative;
+  flex: 0 0 100px;
+  width: 100px;
+  min-height: 100px;
+}
+.ni-th::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50px;
+  width: 50px;
+  background: #fff;
+  border-radius: 32px 0 0 32px;
+}
+.ni-av {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100px;
+  height: 100px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  border: 3.81px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e6e6e6;
+}
+.ni-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ni-nm {
+  margin: 0;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  color: #000;
+}
+.ni-nm button {
+  all: unset;
+  cursor: pointer;
+}
+.ni-nm button:focus-visible {
+  outline: 2px solid #18e265;
+  outline-offset: 2px;
+}
+.ni-ds {
+  margin: 0;
+  font-size: 14px;
+  line-height: 17.55px;
+  color: rgba(0, 0, 0, 0.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* nút bình chọn: "Vote" (viền) / "Voted" (nền xám, đã bình chọn) — click do bên dữ liệu bắt (data-vote-id) */
+.ni-vote {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 25px;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 14px;
+  color: #000;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+/* [pa-1.6.2] hover (theo ảnh): nền xanh lá đặc, chữ + tim + số phiếu đen. Nút đã bình chọn (.is-voted / disabled) không đổi khi hover. */
+.ni-vote:not(.is-voted):not(:disabled):hover,
+.ni-vote:not(.is-voted):not(:disabled):focus-visible {
+  border-color: #18e265;
+  background: #18e265;
+  color: #000;
+}
+.ni-vote:not(.is-voted):not(:disabled):hover .ni-vc,
+.ni-vote:not(.is-voted):not(:disabled):focus-visible .ni-vc {
+  color: #000;
+}
+.ni-vc {
+  color: rgba(0, 0, 0, 0.2);
+}
+/* đã bình chọn: nền xám nhạt, chữ / icon / số phiếu xám (theo ảnh) */
+.ni-vote.is-voted {
+  height: 38px;
+  padding: 8px;
+  border-color: transparent;
+  background: rgba(0, 0, 0, 0.045);
+  cursor: default;
+}
+.ni-vote.is-voted .ni-vc {
+  padding-right: 10px;
+}
+
+/* ---------- máy tính bảng ---------- */
+@media (max-width: 1141px) {
+  .frame.ia {
+    --ia-px: 40px;
+  }
+  .ia-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
+/* ---------- điện thoại ---------- */
+@media (max-width: 760px) {
+  .frame.ia {
+    --ia-px: 16px;
+    --ia-tw: 260px;         /* nhỏ hơn bề ngang màn để vòng lớn (ôm tiêu đề + mô tả) còn lọt khung */
+    --ia-sw: 150px;
+    --ia-top0: 88px;
+    --ia-stk: 82px;         /* dưới thanh nav (cao 50 + lề 20) */
+    --ia-coverh: 540px;
+    --ia-gpad: 100px;
+  }
+  .ia-desc {
+    font-size: 13px;
+  }
+  /* [pa-1.6.5] điện thoại: KHÔNG sticky — cụm tiêu đề (ảnh chữ + mô tả) nằm yên trong cover, cuộn đi cùng khối. JS initImpactCover giữ --ia-y = --ia-top0, --ia-s = 1. */
+  .ia-stk {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  .ia-cat {
+    padding-top: 64px;
+    gap: 28px;
+  }
+  .ia-cat:last-child {
+    padding-bottom: 64px;
+  }
+  .ia-ch {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .ia-ct h3 {
+    font-size: 32px;
+  }
+  .ia-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-head {
+    will-change: auto;
+  }
+}
+
+/* ---------- [pa-1.6.3] khối "Culture & Trend Awards" (#culture-trend, .ia--ca) — nhân bản khối Impact, chỉ khác cụm tiêu đề (Figma 4348:8782) ----------
+   Tiêu đề: khung 340 × 312.071 (Figma 4583:12997 "layered-type… 1"), 20 chữ SVG (assets/culture/) đặt theo % khung như Figma (left / top / rộng / cao).
+   Bản "Trends" (thêm chữ s = .ca-s2): hàng 2 "& Trends" dời sang trái cho đủ chỗ; hàng 1 + hàng 3 giữ nguyên.
+   Mô tả: Cossette Bold 14 / 1.5, đen 80%, giãn chữ 0.28px, nghiêng 0.39° (Figma). Hiệu ứng (cover gooey, sticky, mờ → rõ) giữ nguyên như khối Impact. */
+.ia-title.ia-title--ca {
+  width: 340px;
+  max-width: 100%;
+  aspect-ratio: 340 / 312.071;
+}
+.ia-title--ca img {
+  position: absolute;
+  max-width: none;
+  display: block;
+}
+.ia-title--ca .ca-c { left: 2.81%; top: 5.01%; width: 17.57%; height: 29.19%; }
+.ia-title--ca .ca-u1 { left: 21.18%; top: 16.96%; width: 15.12%; height: 20.93%; }
+.ia-title--ca .ca-l { left: 36.67%; top: 1.5%; width: 6.42%; height: 30.48%; }
+.ia-title--ca .ca-t1 { left: 43.78%; top: 8.37%; width: 11.97%; height: 26.56%; }
+.ia-title--ca .ca-u2 { left: 57.11%; top: 15.59%; width: 13.84%; height: 19.47%; }
+.ia-title--ca .ca-r1 { left: 74.68%; top: 19.38%; width: 10.05%; height: 18.29%; }
+.ia-title--ca .ca-e1 { left: 84.53%; top: 14.35%; width: 12.66%; height: 17.49%; }
+.ia-title--ca .ca-amp { left: 2.21%; top: 41.71%; width: 14.84%; height: 26.59%; }
+.ia-title--ca .ca-t2 { left: 19.56%; top: 42.52%; width: 16.97%; height: 28.72%; }
+.ia-title--ca .ca-r2 { left: 34.59%; top: 49.55%; width: 11.83%; height: 20.16%; }
+.ia-title--ca .ca-e2 { left: 43.54%; top: 51.93%; width: 15.38%; height: 20.61%; }
+.ia-title--ca .ca-n { left: 59.81%; top: 44.82%; width: 13.24%; height: 18.23%; }
+.ia-title--ca .ca-d1 { left: 73.35%; top: 46.56%; width: 12.45%; height: 24.53%; }
+.ia-title--ca .ca-s2 { left: 86.62%; top: 49.67%; width: 10.96%; height: 17.33%; }
+.ia-title--ca .ca-a1 { left: 10.93%; top: 73.68%; width: 14.94%; height: 25.43%; }
+.ia-title--ca .ca-w { left: 25.21%; top: 79.38%; width: 16.05%; height: 15.74%; }
+.ia-title--ca .ca-a2 { left: 41.96%; top: 82.17%; width: 10.97%; height: 15.39%; }
+.ia-title--ca .ca-r3 { left: 56.41%; top: 81.75%; width: 8.97%; height: 15.41%; }
+.ia-title--ca .ca-d2 { left: 62.37%; top: 74.19%; width: 11.65%; height: 24.8%; }
+.ia-title--ca .ca-s { left: 75.11%; top: 79.48%; width: 10.96%; height: 17.32%; }
+.ia--ca .ia-desc {
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.28px;
+  color: rgba(0, 0, 0, 0.8);
+  transform: rotate(0.39deg);
+}
+/* lúc sticky: cụm chữ Culture cao gần gấp đôi chữ Impact → thu nhỏ hơn (bề ngang khối 132px) để cao bằng chữ Impact lúc sticky (~100px) */
+.frame.ia.ia--ca {
+  --ia-sw: 132px;
+  padding-bottom: 100px;   /* room for the nominee filter to stay inside this section above the footer */
+}
+
+/* ---------- [pa-1.9.1] ĐIỆN THOẠI (≤ 760) — cả 2 cover (Impact + Culture & Trend) ----------
+   • Cụm chữ trên cover (tiêu đề + mô tả) rộng tối đa 280px (trước: 260px); mô tả ẩn <br> → tự ngắt dòng theo bề ngang (HTML có khoảng trắng trước <br>).
+   • Lúc sticky: đỉnh cụm = đỉnh thanh nav (14px, pa-hero.css .fx .hnav), bề ngang cả cụm 80px (trước: đỉnh 82px dưới nav, rộng 150 / 132px).
+   • Hàng "1.000 đề cử" + "Xem tất cả": căn giữa theo chiều dọc, dàn 2 bên (số đề cử sát trái, nút sát phải).
+   Desktop không đổi. Đặt cuối file + selector .frame.ia.ia--ca để thắng --ia-sw 132px ở trên. */
+@media (max-width: 760px) {
+  .frame.ia,
+  .frame.ia.ia--ca {
+    --ia-tw: 280px;
+    --ia-sw: 80px;
+    --ia-stk: 14px;
+  }
+  .ia-desc br {
+    display: none;
+  }
+  /* mô tả theo ảnh ref người dùng gửi (đậm, 3 dòng "Những người trẻ đóng góp cho cộng đồng, / mang tinh thần kiến tạo và trách nhiệm / với đất nước.")
+     = kiểu mô tả Culture & Trend của Figma (Cossette Bold 14 / 1.5, giãn 0.28px, đen 80%) — đo ở 280px chỉ kiểu này ngắt dòng đúng như ref.
+     Áp cho mô tả của cả 2 cover (trước: 13px; Impact chữ thường 1.35, Culture đậm). */
+  .ia-desc {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.28px;
+    color: rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ---------- [pa-1.9.3] ĐIỆN THOẠI (≤ 760) — cover Culture & Trend cao 600px (trước: 540 như Impact) ----------
+   Bố cục vòng gooey mobile theo ảnh ref (pa-wy26.js IA_MOB): cụm chữ Culture cao ~378px, các vòng dưới đáy nằm tới ~575px tính từ đỉnh cover
+   → cover phải cao hơn để vòng không bị "sàn mềm" đẩy lên (ảnh ref cũng còn trống dưới các vòng). Impact giữ 540px. Desktop không đổi. */
+@media (max-width: 760px) {
+  .frame.ia.ia--ca {
+    --ia-coverh: 600px;
+    padding-bottom: 100px;
+  }
+}
